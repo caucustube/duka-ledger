@@ -6,6 +6,7 @@
 <title>Doppler Shop</title>
 <meta name="description" content="Sales, stock and debts for a small shop. Works offline.">
 <meta name="theme-color" content="#F6F4EA">
+<script>try{document.documentElement.dataset.look=localStorage.getItem('duka-ledger.look')||'dots'}catch(e){document.documentElement.dataset.look='dots'}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -402,6 +403,108 @@ nav.tabs .ic{transition:background .15s}
 .imp-bulk{display:flex;flex-direction:column;gap:6px}
 .imp-cost{margin:0;font-size:.85rem;color:var(--ink)}
 .imp-pp .ppr{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}
+
+/* ---------- looks (v15) ----------
+   The person picks a look in Settings. Each phone keeps its own. Everything is CSS, no pictures to download. */
+[data-look="dots"] body{background-image:radial-gradient(rgba(11,61,145,.2) 1.5px,transparent 1.7px);background-size:18px 18px}
+[data-look="kitenge"] body{background-image:radial-gradient(circle at 0 0,rgba(244,180,0,.34) 0 7px,transparent 8px),radial-gradient(circle at 100% 100%,rgba(244,180,0,.34) 0 7px,transparent 8px),radial-gradient(circle at 50% 50%,transparent 0 8px,rgba(11,61,145,.13) 8px 10px,transparent 10px 16px,rgba(11,61,145,.13) 16px 18px,transparent 18px);background-size:60px 60px}
+[data-look="kitenge"] .hint.sm,[data-look="kitenge"] .today{display:inline-block;background:var(--bg);border-radius:8px;padding:2px 8px}
+html[data-look="sunrise"]{--bg:#FBF3D9;background:linear-gradient(180deg,#FFE9A6 0%,#FFF6D8 28%,#F6F4EA 55%,#DDE8F8 100%) fixed}
+[data-look="sunrise"] body{background:transparent}
+[data-look="sunrise"] header{background:rgba(255,246,216,.8)}
+html[data-look="arch"]{--bg:#F6F4EA}
+[data-look="arch"] header{background:linear-gradient(135deg,#0B3D91,#1A56C4);border-radius:0 0 30px 30px;box-shadow:0 12px 24px -16px rgba(11,61,145,.8);-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-look="arch"] header::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at 92% -25%,transparent 0 24px,rgba(255,255,255,.13) 24px 26px,transparent 26px 44px,rgba(255,255,255,.13) 44px 46px,transparent 46px 64px,rgba(255,255,255,.13) 64px 66px,transparent 66px)}
+[data-look="arch"] header .logo path{fill:#fff}
+[data-look="arch"] header .col{padding-block:14px 16px}
+[data-look="arch"] .gear{background:rgba(255,255,255,.18);color:#fff}
+[data-look="arch"] body::before{background:#0B3D91}
+[data-look="arch"] main{padding-top:14px}
+[data-look="awning"] body::after{content:"";position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:30px;z-index:31;pointer-events:none;
+  background:radial-gradient(circle at 16px 0,#0B3D91 15px,transparent 16px) 0 14px/64px 16px repeat-x,radial-gradient(circle at 48px 0,#fff 15px,transparent 16px) 0 14px/64px 16px repeat-x,repeating-linear-gradient(90deg,#0B3D91 0 32px,#fff 32px 64px) 0 0/100% 14px no-repeat;
+  filter:drop-shadow(0 3px 3px rgba(16,27,51,.25))}
+[data-look="awning"] header .col{padding-top:40px}
+html[data-look="night"]{--bg:#0A1530;--surface:#14244F;--sand:#1B2D5E;--sand-press:#243A74;--brand-soft:#1C3068;--ink:#EAF0FF;--muted:#9FB0D6;--line:rgba(255,255,255,.14);
+  --brand:#2457C7;--brand-2:#3A6FE0;--brand-deep:#C9D9FF;--warn:#F2C35A;--warn-soft:#3A2F10;--bad:#FF9C84;--bad-soft:#42211B;--good:#6FD39A;--mint:#6FD39A;--mint-soft:#143A28;--sun-soft:#3A2F10;
+  --lift:0 1px 0 rgba(255,255,255,.04),0 8px 20px -14px rgba(0,0,0,.8);color-scheme:dark}
+[data-look="night"] body{background-image:radial-gradient(80% 40% at 85% 0%,rgba(36,87,199,.5),transparent 70%),radial-gradient(60% 30% at 0% 100%,rgba(244,180,0,.1),transparent 70%);background-attachment:fixed}
+[data-look="night"] header .logo path{fill:#fff}
+[data-look="night"] header{background:rgba(10,21,48,.82)}
+[data-look="night"] .sheet{background:#0E1B3C}
+[data-look="night"] .vh h2,[data-look="night"] .empty h3,[data-look="night"] .t-price,[data-look="night"] .btn.soft,[data-look="night"] .sg{color:#DCE6FF}
+[data-look="night"] .t-brand,[data-look="night"] .c-brand,[data-look="night"] .steps b{color:#8FB1FF}
+[data-look="night"] .t-price,[data-look="night"] .today b{color:#F4C94A}
+[data-look="night"] .today b,[data-look="night"] .big.owed .l,[data-look="night"] .notice,[data-look="night"] .notice b,[data-look="night"] .waitbox p b,[data-look="night"] .waitbox p small,[data-look="night"] .imp-st.new,[data-look="night"] .imp-st.newsize,[data-look="night"] .imp-st.newbulk{color:#F8DD94}
+[data-look="night"] .tile:active,[data-look="night"] .card:active{background:#1B2D5E}
+[data-look="night"] .tile.picked{background:#1C3068}
+[data-look="night"] #toast{background:#2B3E78}
+[data-look="night"] #toast button{background:#0A1530;color:#DCE6FF}
+[data-look="night"] .linkbtn{color:#FF9C84}
+[data-look="night"] .rc-paper{color:#18213A}
+
+/* ---------- settings: short rows instead of blocks of text ---------- */
+.set-grp{background:var(--surface);border-radius:18px;box-shadow:var(--lift);padding:2px 14px}
+.setrow{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:12px 0;border-bottom:1px solid var(--line);min-height:56px;color:inherit}
+.setrow:last-child{border-bottom:0}
+.setrow.static{cursor:default}
+.setrow .si-ic{width:36px;height:36px;border-radius:11px;background:var(--brand-soft);display:grid;place-items:center;font-size:1.1rem;flex:none}
+.setrow>span:not(.si-ic):not(.chev){flex:1;min-width:0}
+.setrow b{display:block;font-weight:800}
+.setrow small{display:block;color:var(--muted);font-size:.82rem;line-height:1.3}
+.setrow .chev{color:var(--muted);font-size:1.3rem}
+.sec.s0{margin:6px 0 -4px}
+.namebar{display:flex;gap:8px;align-items:flex-end}.namebar .fld{flex:1}
+.looks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.look{border:0;background:none;padding:0;text-align:center;font-weight:700;font-size:.78rem;color:var(--muted);min-height:44px}
+.look i{display:block;height:54px;border-radius:12px;margin-bottom:5px;box-shadow:inset 0 0 0 1.5px rgba(11,61,145,.18)}
+.look[aria-pressed="true"]{color:var(--ink)}
+.look[aria-pressed="true"] i{box-shadow:inset 0 0 0 3px var(--brand)}
+details.how{background:var(--surface);border-radius:14px;padding:10px 14px;box-shadow:var(--lift)}
+details.how summary{font-weight:800;cursor:pointer;min-height:32px;display:flex;align-items:center}
+details.how p{margin:8px 0 2px;color:var(--muted);font-size:.9rem}
+.tiny{text-align:center;color:var(--muted);font-size:.78rem;margin:0}
+
+/* ---------- receipts ---------- */
+.rc-paper{background:#fff;color:#18213A;border-radius:14px;padding:16px 16px 12px;box-shadow:var(--lift);font-size:.92rem}
+.rc-paper .rc-h{text-align:center;padding-bottom:10px;border-bottom:1.5px dashed #C9C5B5}
+.rc-paper .rc-h b{display:block;font-size:1.08rem;font-weight:800}
+.rc-paper .rc-h span{display:block;color:#5E6577;font-size:.82rem}
+.rc-paper .rc-l{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.rc-paper .rc-l span:last-child{font-weight:700;white-space:nowrap}
+.rc-paper .rc-t{display:flex;justify-content:space-between;align-items:baseline;border-top:1.5px dashed #C9C5B5;margin-top:6px;padding-top:10px;font-weight:800}
+.rc-paper .rc-t b{font-size:1.5rem}
+.rc-paper .rc-n{margin:8px 0 0;color:#5E6577;font-size:.82rem;text-align:center}
+.rc-paper .rc-own{margin-top:10px;background:#F6F4EA;border-radius:10px;padding:8px 10px;font-size:.85rem}
+.rc-paper .rc-own div{display:flex;justify-content:space-between}
+.rc-paper .rc-void{background:#F2E0D9;color:#A4442F;font-weight:800;text-align:center;border-radius:8px;padding:4px;margin-bottom:8px}
+.rc-tools{display:flex;gap:8px}.rc-tools .btn{flex:1}
+.rc-sum{margin:0;font-weight:700;color:var(--muted);font-size:.9rem}
+.rc-sum b{color:var(--ink)}
+.srow.void{opacity:.55}
+.srow .rno{display:block;color:var(--muted);font-size:.72rem;font-weight:700}
+.rc-find{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rc-find .fld input{min-height:44px}
+details.fix{background:var(--surface);border-radius:14px;padding:6px 14px;box-shadow:var(--lift)}
+details.fix summary{font-weight:800;min-height:40px;display:flex;align-items:center;cursor:pointer}
+
+/* ---------- say your items ---------- */
+.micbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:18px;background:linear-gradient(180deg,var(--brand-2),var(--brand));color:#fff;font-weight:800;font-size:1.05rem;min-height:64px;box-shadow:0 10px 22px -12px rgba(11,61,145,.85)}
+.micbtn svg{width:26px;height:26px}
+.micbtn.live{background:linear-gradient(180deg,#D2563C,#A4442F);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(210,86,60,.18)}}
+@media (prefers-reduced-motion:reduce){.micbtn.live{animation:none}}
+.vrow{background:var(--surface);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--lift)}
+.vrow .vtop{display:flex;align-items:center;gap:8px}
+.vrow .vtop input{flex:1;min-width:0;border:0;background:var(--bg);border-radius:10px;padding:9px 10px;min-height:42px;font-weight:700}
+.vrow .x{background:var(--bg)}
+.vrow .vtag{font-size:.75rem;font-weight:800;border-radius:8px;padding:3px 8px;background:var(--sun-soft);color:#6B4E00;white-space:nowrap}
+.vrow .vtag.have{background:var(--mint-soft);color:var(--mint)}
+.vrow .vtag.ask{background:var(--brand-soft);color:var(--brand-deep)}
+.vrow .vnote{margin:0;font-size:.85rem;color:var(--muted)}
+.vrow .vnote b{color:var(--ink)}
+.vrow .vbtns{display:flex;gap:8px;flex-wrap:wrap}
+.vrow .vbtns .btn{min-height:40px;padding:8px 14px;flex:1}
+[data-look="night"] .vrow .vtag{color:#F8DD94}
 </style>
 </head>
 <body>
@@ -691,6 +794,7 @@ function balances(){
 
 /* ---------- render ---------- */
 function render(){
+  ensureNos();
   $('#offline').hidden=navigator.onLine;
   document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');});
   $('#view').innerHTML=tab==='sell'?vSell():tab==='stock'?vStock():tab==='deni'?vDeni():vReport();
@@ -766,10 +870,10 @@ function cartAdd(pid,d){
   buzz();
 }
 function vSell(){
-  if(!S.packs.length) return `${sellBanner()}<div class="vh"><h2>Sell</h2></div>${waitHTML('sell')}`+empty('Your shop is empty','Add the things you sell, one at a time. Start with something you sell every day, like sugar.','+ Add a product','product');
+  if(!S.packs.length) return `${sellBanner()}<div class="vh"><h2>Sell</h2></div>${waitHTML('sell')}${vqHTML()}`+empty('Your shop is empty','Add the things you sell, one at a time. Start with something you sell every day, like sugar.','+ Add a product','product')+`<button class="btn soft wide" data-act="say-open" style="margin-top:10px">${micSvg.replace('<svg','<svg width="20" height="20"')} Say your items instead</button>`;
   const td=sod(Date.now()), tdS=S.sales.filter(x=>x.ts>=td), tdT=tdS.reduce((a,x)=>a+x.total,0);
-  return `${sellBanner()}<div class="vh"><h2>Sell</h2>${S.sales.length?'<button class="btn line" data-act="sales">Recent sales</button>':''}</div>
-    ${tdS.length?`<p class="today">Today so far <b>${ksh(tdT)}</b> from ${tdS.length} ${tdS.length===1?'sale':'sales'}</p>`:''}${waitHTML('sell')}
+  return `${sellBanner()}<div class="vh"><h2>Sell</h2>${S.sales.length||(S.voided||[]).length?'<button class="btn line" data-act="sales">Receipts</button>':''}</div>
+    ${tdS.length?`<p class="today">Today so far <b>${ksh(tdT)}</b> from ${tdS.length} ${tdS.length===1?'sale':'sales'}</p>`:''}${waitHTML('sell')}${vqHTML()}
     <div class="find"><input id="find" type="search" placeholder="Search ${S.items.length} products" value="${esc(findQ)}" autocomplete="off" aria-label="Search products"></div>
     <div id="tiles-wrap"></div>`;
 }
@@ -817,7 +921,7 @@ function stockStates(){
 const itemWorth=it=>(it.mode==='bulk'?Math.max(0,it.bulk)*(it.cost||0):0)+packsOf(it.id).reduce((a,p)=>a+lotsOf(p).reduce((b,l)=>b+Math.max(0,l.n)*(l.cost||0),0),0);
 const initials=n=>{const w=n.replace(/\(.*?\)/g,'').trim().split(/\s+/);return (w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase();};
 function vStock(){
-  let h=`<div class="vh"><h2>Stock</h2>${S.items.length?'<button class="btn soft" data-act="delivery">Delivery</button>':''}<button class="btn primary" data-act="product">+ Add</button></div>`;
+  let h=`<div class="vh"><h2>Stock</h2>${S.items.length?'<button class="btn soft" data-act="delivery">Delivery</button>':''}<button class="btn soft" data-act="say-open" aria-label="Say your items" style="padding:11px 13px">${micSvg.replace('<svg','<svg width="22" height="22"')}</button><button class="btn primary" data-act="product">+ Add</button></div>${vqHTML()}`;
   if(!S.items.length) return h+empty('Nothing here yet','Add each product once with its sizes and prices. After that, record deliveries as they come in.','+ Add a product','product');
   const st=stockStates(); let nOut=0,nLow=0; st.forEach(v=>{if(v==='out')nOut++;else if(v==='low')nLow++;});
   const worth=S.items.reduce((a,i)=>a+itemWorth(i),0);
@@ -960,7 +1064,7 @@ function sell(pay,customer){
     if(c.k==='pack'){const p=pack(c.packId),it=item(p.itemId);return {k:'pack',packId:p.id,itemId:it.id,name:fullName(it,p),qty:c.qty,units:r3(p.size*c.qty),price:priceOf(p,c.qty),cost:costOf(p,c.qty)};}
     const it=item(c.itemId);return {k:'loose',itemId:it.id,name:it.name+' (loose)',qty:1,units:c.units,price:c.amount,cost:(it.cost||0)*c.units};
   });
-  const s={id:uid(),ts:Date.now(),lines,total:lines.reduce((a,l)=>a+l.price,0),cost:lines.reduce((a,l)=>a+l.cost,0),pay,customer:customer||''};
+  const s={id:uid(),ts:Date.now(),lines,total:lines.reduce((a,l)=>a+l.price,0),cost:lines.reduce((a,l)=>a+l.cost,0),pay,customer:customer||'',no:newNo(Date.now())};
   applySale(s,-1); S.sales.push(s); cart=[]; findQ=''; lastSale=s.id; closeSheet(); commit();
   toast(`Sold ${ksh(s.total)}${pay==='deni'?' to '+customer+' as debt':pay==='mpesa'?' by M-Pesa':''}`,true);
 }
@@ -974,6 +1078,7 @@ function openSheet(kind,title,html,mount){
   sc.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div><div class="sh"><h2>${esc(title)}</h2><button class="x" data-act="close" aria-label="Close">×</button></div><div class="sb">${html}</div></div>`;
   sc.addEventListener('click',e=>{if(e.target===sc) closeSheet();});
   document.body.appendChild(sc); sheet=sc; if(mount) mount(sc.querySelector('.sb'));
+  if(kind==='add'&&AW&&AW.vq) vqBanner();
 }
 function closeSheet(){if(sheet){sheet.remove();sheet=null;sheetKind='';} armed=null; if(!restoring) dropDraft();}
 const sheetBody=()=>sheet&&sheet.querySelector('.sb');
@@ -1361,7 +1466,7 @@ function awSave(later){
   if(AW.brand) t.brand=AW.brand;
   S.items.push(t); packs.forEach(p=>S.packs.push(Object.assign({id:uid(),itemId:t.id},p)));
   S.deliveries.push({id:uid(),ts:now,itemId:t.id,packId:null,qty:amt,paid});
-  AW=null; closeSheet(); commit(); toast(packs.length?`${itName(t)} added`:`${itName(t)} added. Set its pack sizes in Stock when you are ready.`);
+  const vq=AW.vq; AW=null; closeSheet(); commit(); toast(packs.length?`${itName(t)} added`:`${itName(t)} added. Set its pack sizes in Stock when you are ready.`); if(vq) vqAfter();
 }
 
 /* delivery */
@@ -1475,7 +1580,7 @@ function dlSave(){
     else setLaterPrice(p,x.price,false);
     if(all) setAllPrice(p,x.price);
   });
-  closeSheet(); commit(); toast(`Added ${got.reduce((a,x)=>a+x.n,0)} ${itName(it)} to stock`);
+  const vq=sheet&&sheet.dataset.vq; closeSheet(); commit(); toast(`Added ${got.reduce((a,x)=>a+x.n,0)} ${itName(it)} to stock`); if(vq) vqAfter();
 }
 
 /* ---------- add stock from a delivery note, invoice, receipt or stock sheet ----------
@@ -1934,30 +2039,105 @@ function deleteDebtEntry(k,id){
 }
 
 /* recent sales and returns */
+/* ---------- receipts ----------
+   Every sale is a receipt. It is numbered like 261126-004 (the date, then 1, 2, 3 for that day).
+   Receipts are part of the shop's records, so they are saved on the phone and go to Google Drive with the backup.
+   The customer copy never shows cost or profit. Cancelled sales stay in the list, greyed out. */
+const pad3=n=>String(n).padStart(3,'0');
+const dayCode=t=>{const d=new Date(t); return String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');};
+function ensureNos(){
+  const all=S.sales.concat(S.voided||[]); if(all.every(x=>x.no)) return;
+  const mx={}; all.forEach(x=>{ if(x.no){ const p=String(x.no).split('-'); mx[p[0]]=Math.max(mx[p[0]]||0,+p[1]||0); } });
+  all.filter(x=>!x.no).sort((a,b)=>a.ts-b.ts).forEach(x=>{ const c=dayCode(x.ts); mx[c]=(mx[c]||0)+1; x.no=c+'-'+pad3(mx[c]); });
+  save();
+}
+function newNo(ts){
+  ensureNos(); const c=dayCode(ts); let m=0;
+  S.sales.concat(S.voided||[]).forEach(x=>{ if(x.no&&x.no.startsWith(c+'-')) m=Math.max(m,+x.no.slice(7)||0); });
+  return c+'-'+pad3(m+1);
+}
+function voidSale(x,why){ (S.voided=S.voided||[]).push(Object.assign({},x,{lines:x.lines.map(l=>Object.assign({},l)),voidTs:Date.now(),why})); }
+const findReceipt=id=>S.sales.find(z=>z.id===id)||(S.voided||[]).find(z=>z.id===id);
 const payName=p=>p==='mpesa'?'M-Pesa':p==='deni'?'Debt':'Cash';
-function openSales(n){
-  n=n||25;
-  const all=S.sales.slice().sort((a,b)=>b.ts-a.ts), list=all.slice(0,n);
-  if(!list.length){openSheet('sales','Recent sales','<p class="hint">No sales yet.</p>');return;}
-  let h='<p class="hint sm" style="margin:0">Tap a sale to return an item or cancel it.</p>', last='';
-  list.forEach(x=>{
+const rcWhen=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+', '+hhmm(t);
+/* the receipt as plain text (32 letters wide) for WhatsApp or a small printer */
+function rcText(x,owner){
+  const W=32, rule='-'.repeat(W), ctr=t=>' '.repeat(Math.max(0,Math.floor((W-t.length)/2)))+t;
+  const two=(a,b)=>{const sp=W-a.length-b.length; return sp>=1?a+' '.repeat(sp)+b:a+'\n'+' '.repeat(Math.max(0,W-b.length))+b;};
+  const o=[]; if(S.shop) o.push(ctr(S.shop.toUpperCase().slice(0,W)));
+  o.push(ctr('Receipt '+x.no), ctr(rcWhen(x.ts)), rule);
+  if(x.why==='cancelled') o.push(ctr('** CANCELLED **'));
+  x.lines.forEach(l=>o.push(two((l.qty>1?l.qty+' x ':'')+l.name,ksh(l.price))));
+  o.push(rule, two('TOTAL',ksh(x.total)));
+  o.push(x.pay==='deni'?'NOT PAID YET'+(x.customer?' - '+x.customer:''):'Paid by '+payName(x.pay));
+  if(owner){ o.push(rule, two('Cost',ksh(x.cost)), two('Profit',ksh(x.total-x.cost))); }
+  else o.push('', ctr('Thank you!'));
+  return o.join('\n');
+}
+function rcPaper(x,owner){
+  const ret=(x.returns||[]);
+  return `<div class="rc-paper">
+    <div class="rc-h">${S.shop?`<b>${esc(S.shop)}</b>`:''}<span>Receipt ${esc(x.no)}</span><span>${esc(rcWhen(x.ts))}</span></div>
+    ${x.why?`<div class="rc-void" style="margin-top:8px">${x.why==='cancelled'?'Cancelled sale':'Everything was returned'}</div>`:''}
+    <div style="padding-top:6px">${x.lines.map(l=>`<div class="rc-l"><span>${l.qty>1?l.qty+' × ':''}${esc(l.name)}</span><span>${ksh(l.price)}</span></div>`).join('')||'<div class="rc-l"><span>No items left</span><span></span></div>'}</div>
+    <div class="rc-t"><span>Total</span><b>${ksh(x.total)}</b></div>
+    <p class="rc-n">${x.pay==='deni'?`<b>Not paid yet</b>${x.customer?' · '+esc(x.customer):''}`:'Paid by '+payName(x.pay)}</p>
+    ${owner?`<div class="rc-own"><div><span>Cost</span><span>${ksh(x.cost)}</span></div><div><span>Profit</span><b>${ksh(x.total-x.cost)}</b></div>${ret.length?`<div><span>Returned</span><span>${esc(ret.map(r=>r.name).join(', '))}</span></div>`:''}</div>`:'<p class="rc-n">Thank you!</p>'}
+  </div>`;
+}
+let RC={p:'today',d:'',q:'',pay:'all',n:25}, RCV={id:'',own:false};
+function rcList(){
+  const all=S.sales.map(x=>x).concat((S.voided||[]).map(x=>x)).sort((a,b)=>b.ts-a.ts), td=sod(Date.now());
+  let lo=-Infinity, hi=Infinity;
+  if(RC.d){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(RC.d); if(m){ lo=new Date(+m[1],+m[2]-1,+m[3]).getTime(); hi=lo+DAY; } }
+  else if(RC.p==='today') lo=td; else if(RC.p==='yday'){ lo=td-DAY; hi=td; } else if(RC.p==='week') lo=td-6*DAY;
+  const q=RC.q.trim().toLowerCase();
+  return all.filter(x=>x.ts>=lo&&x.ts<hi&&(RC.pay==='all'||x.pay===RC.pay)&&(!q||String(x.no).toLowerCase().includes(q)||(x.customer||'').toLowerCase().includes(q)||x.lines.some(l=>l.name.toLowerCase().includes(q))));
+}
+function rcDraw(){
+  const box=$('#rc-list'); if(!box) return;
+  const list=rcList(), shown=list.slice(0,RC.n), live=list.filter(x=>!x.why), tot=live.reduce((a,x)=>a+x.total,0);
+  let h=`<p class="rc-sum"><b>${live.length}</b> ${live.length===1?'receipt':'receipts'} · <b>${ksh(tot)}</b></p>`;
+  if(!shown.length) h+='<p class="nomatch">No receipts here.</p>';
+  let last=''; shown.forEach(x=>{
     const d=day(x.ts); if(d!==last){ if(last) h+='</div>'; h+=`<p class="dayh">${esc(cap(d))}</p><div class="panel slist">`; last=d; }
-    const items=x.lines.map(l=>(l.qty>1?l.qty+'× ':'')+l.name).join(', ');
-    h+=`<button class="srow" data-act="sale" data-id="${x.id}"><span class="st">${new Date(x.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span><span class="si">${esc(items)}</span><span class="sp ${x.pay}">${payImg(x.pay,'pmini')}${x.pay==='deni'?'Debt':payName(x.pay)}</span><span class="sa">${ksh(x.total)}</span></button>`;
+    const items=x.lines.map(l=>(l.qty>1?l.qty+'× ':'')+l.name).join(', ')||'All returned';
+    h+=`<button class="srow${x.why?' void':''}" data-act="sale" data-id="${x.id}"><span class="st">${hhmm(x.ts)}</span><span class="si">${esc(items)}<span class="rno">${esc(x.no)}</span></span>${x.why?'<span class="sp">Cancelled</span>':`<span class="sp ${x.pay}">${payImg(x.pay,'pmini')}${payName(x.pay)}</span>`}<span class="sa">${ksh(x.total)}</span></button>`;
   });
-  h+='</div>';
-  if(all.length>list.length) h+=`<button class="btn line wide" data-act="sales-more" data-n="${n+25}">Show more <span class="muted">(${all.length-list.length} more)</span></button>`;
-  openSheet('sales','Recent sales',h);
-  if(n>25){const sh=sheet.querySelector('.sheet'); sh.scrollTop=sh.scrollHeight;}
+  if(last) h+='</div>';
+  if(list.length>shown.length) h+=`<button class="btn line wide" data-act="sales-more">Show more <span class="muted">(${list.length-shown.length} more)</span></button>`;
+  box.innerHTML=h;
+}
+function openSales(){
+  if(!S.sales.length&&!(S.voided||[]).length){ openSheet('sales','Receipts','<p class="hint">No sales yet.</p>'); return; }
+  const P=[['today','Today'],['yday','Yesterday'],['week','Week'],['all','All']], PY=[['all','All'],['cash','Cash'],['mpesa','M-Pesa'],['deni','Debt']];
+  openSheet('sales','Receipts',`
+    <div class="seg" role="group" aria-label="Day">${P.map(([k,l])=>`<button data-act="rc-p" data-p="${k}" aria-pressed="${!RC.d&&RC.p===k}">${l}</button>`).join('')}</div>
+    <div class="rc-find"><label class="fld"><span>Or pick a day</span><input id="rc-d" type="date" max="${isoDay(Date.now())}" value="${esc(RC.d)}"></label><label class="fld"><span>Search</span><input id="rc-q" type="search" placeholder="Item or name" value="${esc(RC.q)}" autocomplete="off"></label></div>
+    <div class="chips" role="group" aria-label="Paid by">${PY.map(([k,l])=>`<button class="chip" data-act="rc-pay" data-pay="${k}" aria-pressed="${RC.pay===k}">${l}</button>`).join('')}</div>
+    <div id="rc-list" class="sb"></div>`,b=>{
+    b.querySelector('#rc-q').addEventListener('input',e=>{RC.q=e.target.value;RC.n=25;rcDraw();});
+    b.querySelector('#rc-d').addEventListener('change',e=>{RC.d=e.target.value;RC.n=25;rcDraw(); b.querySelectorAll('[data-act="rc-p"]').forEach(x=>x.setAttribute('aria-pressed','false'));});
+    rcDraw();
+  });
 }
 function openSale(id){
-  const x=S.sales.find(z=>z.id===id); if(!x){openSales();return;}
-  openSheet('sale','Sale of '+ksh(x.total),`
-    <p class="hint">${day(x.ts)} ${new Date(x.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · ${payName(x.pay)}${x.pay==='deni'?' ('+esc(x.customer)+')':''}</p>
-    <div class="panel">${x.lines.map((l,i)=>`<div class="line" style="grid-template-columns:1fr auto"><div><b>${l.qty>1?l.qty+' × ':''}${esc(l.name)}</b><small>${ksh(l.price)}</small></div><button class="btn soft" data-act="ret" data-id="${x.id}" data-i="${i}">Return 1</button></div>`).join('')}</div>
-    ${x.returns&&x.returns.length?`<p class="hint">Already returned: ${esc(x.returns.map(r=>r.name).join(', '))}</p>`:''}
-    <button class="btn danger wide" data-act="sale-cancel" data-id="${x.id}">Cancel the whole sale</button>
-    <button class="btn line wide" data-act="sales">Back to recent sales</button>`);
+  const x=findReceipt(id); if(!x){ openSales(); return; }
+  if(RCV.id!==id){ RCV={id,own:false}; }
+  const live=!x.why;
+  openSheet('sale','Receipt '+x.no,`
+    <div class="seg" role="group" aria-label="Copy"><button data-act="rc-mode" data-own="0" aria-pressed="${!RCV.own}">Customer copy</button><button data-act="rc-mode" data-own="1" aria-pressed="${RCV.own}">My record</button></div>
+    <div id="rc-paper">${rcPaper(x,RCV.own)}</div>
+    <div class="rc-tools"><button class="btn primary" data-act="rc-share" data-id="${x.id}">Send to customer</button><button class="btn soft" data-act="rc-copy" data-id="${x.id}">Copy text</button></div>
+    ${live?`<details class="fix"><summary>Return an item or cancel this sale</summary>
+      <div class="panel" style="box-shadow:none;padding:0;margin-top:4px">${x.lines.map((l,i)=>`<div class="line" style="grid-template-columns:1fr auto"><div><b>${l.qty>1?l.qty+' × ':''}${esc(l.name)}</b><small>${ksh(l.price)}</small></div><button class="btn soft" data-act="ret" data-id="${x.id}" data-i="${i}">Return 1</button></div>`).join('')}</div>
+      <button class="btn danger wide" data-act="sale-cancel" data-id="${x.id}" style="margin:8px 0">Cancel the whole sale</button></details>`:''}
+    <button class="btn line wide" data-act="sales-back">Back to receipts</button>`);
+}
+function rcShare(id,copyOnly){
+  const x=findReceipt(id); if(!x) return; const text=rcText(x,false);
+  const copy=()=>{ try{ navigator.clipboard.writeText(text).then(()=>toast('Receipt copied. Paste it in WhatsApp or SMS.'),()=>toast('Could not copy.')); }catch(e){ toast('Could not copy.'); } };
+  if(!copyOnly&&navigator.share){ navigator.share({title:'Receipt '+x.no,text}).catch(()=>{}); } else copy();
 }
 function returnOne(id,i){
   const x=S.sales.find(z=>z.id===id); if(!x) return; const l=x.lines[i]; if(!l) return;
@@ -1968,12 +2148,12 @@ function returnOne(id,i){
   x.total=x.lines.reduce((a,z)=>a+z.price,0); x.cost=x.lines.reduce((a,z)=>a+z.cost,0);
   (x.returns=x.returns||[]).push({ts:Date.now(),name:l.name,amount:pp});
   const msg=x.pay==='deni'?`Returned. ${x.customer}'s debt is ${ksh(pp)} less.`:`Returned. Give back ${ksh(pp)}.`;
-  if(!x.lines.length){S.sales=S.sales.filter(z=>z.id!==id); commit(); closeSheet(); toast(msg); return;}
+  if(!x.lines.length){voidSale(x,'returned'); S.sales=S.sales.filter(z=>z.id!==id); commit(); closeSheet(); toast(msg); return;}
   commit(); openSale(id); toast(msg);
 }
 function cancelSale(id){
   const x=S.sales.find(z=>z.id===id); if(!x) return;
-  applySale(x,+1); S.sales=S.sales.filter(z=>z.id!==id); commit(); closeSheet();
+  applySale(x,+1); voidSale(x,'cancelled'); S.sales=S.sales.filter(z=>z.id!==id); commit(); closeSheet();
   toast(x.pay==='deni'?`Sale cancelled. ${x.customer}'s debt is ${ksh(x.total)} less.`:`Sale cancelled. Give back ${ksh(x.total)}.`);
 }
 
@@ -2159,18 +2339,16 @@ function driveConnect(){
   location.href=API+'/drive/start?t='+encodeURIComponent(acct.token);
 }
 function acctBoxHTML(){
-  if(!acct.token) return `<p class="hint">Start your free month to use Doppler Shop and back up to Google Drive.</p>
-    <div class="btns"><button class="btn primary" data-act="acct-start">Start my free month</button><button class="btn line" data-act="acct-login-open">Sign in</button></div>`;
-  if(viewer()) return `<p class="calc"><b>Watching ${esc(acct.name||S.shop||'the shop')}</b> · view only<br>${acct.watchErr?esc(acct.watchErr):acct.watchAt?'Updated '+day(acct.watchAt)+' at '+hhmm(acct.watchAt)+'.':''}</p>
+  const row=(ic,t,s,act)=>`<button class="setrow" data-act="${act}"><span class="si-ic" aria-hidden="true">${ic}</span><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span><span class="chev" aria-hidden="true">›</span></button>`;
+  const info=(ic,t,s,bad)=>`<div class="setrow static"><span class="si-ic" aria-hidden="true">${ic}</span><span><b>${t}</b>${s?`<small${bad?' style="color:var(--bad);font-weight:700"':''}>${s}</small>`:''}</span></div>`;
+  if(!acct.token) return `<div class="set-grp">${row('✨','Start your free month','Backs up to your own Google Drive','acct-start')}${row('🔑','Sign in','Already have an account','acct-login-open')}</div>`;
+  if(viewer()) return `<div class="set-grp">${info('👀','Watching '+esc(acct.name||S.shop||'the shop'),acct.watchErr?esc(acct.watchErr):acct.watchAt?'View only · updated '+day(acct.watchAt)+' at '+hhmm(acct.watchAt):'View only',!!acct.watchErr)}</div>
     <div class="btns"><button class="btn primary" data-act="watch-refresh">Refresh now</button><button class="btn soft" data-act="watch-stop">Stop watching</button></div>`;
   const d=acct.drive||{};
   const ph=String(acct.phone||''), phs=/^254\d{9}$/.test(ph)?('0'+ph.slice(3)).replace(/^(\d{4})(\d{3})(\d{3})$/,'$1 $2 $3'):ph;
-  return `<p class="calc">${esc(acct.name||S.shop||'')} · ${esc(phs)}<br>${acctLine()}</p>
-    ${acct.status!=='paid'?'<button class="linkbtn" data-act="paywall" style="color:var(--brand);align-self:flex-start">How to pay</button>':''}
-    <p class="hint" style="font-weight:700;margin-bottom:-6px">Google Drive backup</p>
-    ${d.connected?`<p class="calc ${acct.bkErr?'bad':''}">${acct.bkErr?esc(acct.bkErr):acct.bkAt?`Connected${d.email?' to <b>'+esc(d.email)+'</b>':''}. Last backup <b>${day(acct.bkAt)} at ${hhmm(acct.bkAt)}</b>. It backs up by itself.`:`Connected${d.email?' to <b>'+esc(d.email)+'</b>':''}. Not backed up yet.`}</p>
-      <div class="btns"><button class="btn primary" data-act="drive-backup">Back up now</button><button class="btn soft" data-act="drive-restore">Restore from Drive</button></div>`
-     :`<p class="hint">Keeps a copy of everything in your own Google Drive. It backs up by itself once connected.</p><button class="btn primary wide" data-act="drive-connect">Connect Google Drive</button>`}`;
+  const drv=d.connected?info('☁️','Google Drive backup',acct.bkErr?esc(acct.bkErr):acct.bkAt?'Last backup '+day(acct.bkAt)+' at '+hhmm(acct.bkAt)+(d.email?' · '+esc(d.email):''):'Connected. Not backed up yet.',!!acct.bkErr):row('☁️','Connect Google Drive','Keeps a copy in your own Drive','drive-connect');
+  return `<div class="set-grp">${info('🏪',esc(acct.name||S.shop||'Your shop'),esc(phs)+' · '+acctLine())}${acct.status!=='paid'?row('💳','How to pay','','paywall'):''}${drv}</div>
+    ${d.connected?`<div class="btns"><button class="btn primary" data-act="drive-backup">Back up now</button><button class="btn soft" data-act="drive-restore">Restore from Drive</button></div>`:''}`;
 }
 function refreshAcctBox(){const box=sheetKind==='settings'&&$('#acct-box'); if(box) box.innerHTML=acctBoxHTML();}
 /* back from Google after connecting Drive */
@@ -2226,21 +2404,196 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 addEventListener('pagehide',draftNow);
 
 /* settings */
+/* looks: the choice stays on this phone only (it is not part of the shop's records) */
+const LOOK_KEY='duka-ledger.look';
+const LOOKS=[['dots','Cream dots','background-color:#F6F4EA;background-image:radial-gradient(rgba(11,61,145,.3) 1.4px,transparent 1.6px);background-size:10px 10px'],
+  ['kitenge','Kitenge','background-color:#F6F4EA;background-image:radial-gradient(circle at 0 0,rgba(244,180,0,.6) 0 4px,transparent 5px),radial-gradient(circle at 100% 100%,rgba(244,180,0,.6) 0 4px,transparent 5px),radial-gradient(circle at 50% 50%,transparent 0 4px,rgba(11,61,145,.3) 4px 5.5px,transparent 5.5px);background-size:30px 30px'],
+  ['sunrise','Sunrise','background:linear-gradient(180deg,#FFE9A6,#FFF6D8 40%,#DDE8F8)'],
+  ['arch','Blue arch','background:linear-gradient(180deg,#0B3D91 0 42%,#F6F4EA 42%)'],
+  ['awning','Awning','background:repeating-linear-gradient(90deg,#0B3D91 0 8px,#fff 8px 16px) 0 0/100% 14px no-repeat,#F6F4EA'],
+  ['night','Night','background:#0A1530']];
+const getLook=()=>{try{const l=localStorage.getItem(LOOK_KEY); return LOOKS.some(x=>x[0]===l)?l:'dots';}catch(e){return 'dots';}};
+function applyLook(l){
+  document.documentElement.dataset.look=l;
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content',{night:'#0A1530',arch:'#0B3D91',sunrise:'#FFF6D8'}[l]||'#F6F4EA');
+}
+function setLook(l){ try{localStorage.setItem(LOOK_KEY,l);}catch(e){} applyLook(l); }
+const looksHTML=()=>{const cur=getLook(); return `<div class="looks" role="group" aria-label="Look">${LOOKS.map(([k,n,st])=>`<button type="button" class="look" data-act="look" data-look="${k}" aria-pressed="${cur===k}"><i style="${st}"></i>${n}</button>`).join('')}</div>`;};
+const chev='<span class="chev" aria-hidden="true">›</span>';
 function openSettings(){
   const standalone=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){return false;}})();
   openSheet('settings','Settings',`
-    <label class="fld"><span>Shop name</span><input id="st-name" value="${esc(S.shop||'')}" placeholder="e.g. Mama's duka" autocomplete="off"></label>
-    <button class="btn primary wide" data-act="st-name">Save name</button>
-    <p class="calc">${storageOk?'Everything is saved on this phone and works without internet.':'This browser is blocking storage, so nothing will be kept after you close the page.'}</p>
-    ${installEvt?'<button class="btn soft wide" data-act="install">Put the app on the home screen</button>':standalone?'':'<p class="hint">To put it on the home screen: in Chrome, tap ⋮ then <b>Add to Home screen</b>. On iPhone, tap Share then <b>Add to Home Screen</b>.</p>'}
-    ${serverOn?`<p class="hint" style="font-weight:700;margin-bottom:-6px">Your Doppler Shop account</p><div class="sb" id="acct-box">${acctBoxHTML()}</div>`:''}
-    <p class="hint" style="font-weight:700;margin-bottom:-6px">Backup as text</p>
-    <button class="btn soft wide" data-act="st-copy">Copy backup</button>
+    ${storageOk?'':'<p class="calc bad">This browser is blocking storage, so nothing will be kept after you close the page.</p>'}
+    <div class="namebar"><label class="fld"><span>Shop name</span><input id="st-name" value="${esc(S.shop||'')}" placeholder="e.g. Mama's duka" autocomplete="off"></label><button class="btn primary" data-act="st-name">Save</button></div>
+    <p class="sec s0">Look</p>
+    ${looksHTML()}
+    ${serverOn?`<p class="sec s0">Account</p><div id="acct-box" class="sb">${acctBoxHTML()}</div>`:''}
+    <p class="sec s0">More</p>
+    <div class="set-grp">
+      <button class="setrow" data-act="st-backup-open"><span class="si-ic" aria-hidden="true">📋</span><span><b>Backup as text</b><small>Copy your records, or paste them back</small></span>${chev}</button>
+      ${installEvt?`<button class="setrow" data-act="install"><span class="si-ic" aria-hidden="true">📲</span><span><b>Put the app on the home screen</b></span>${chev}</button>`:''}
+    </div>
+    ${installEvt||standalone?'':`<details class="how"><summary>Put it on the home screen</summary><p>In Chrome, tap ⋮ then <b>Add to Home screen</b>. On iPhone, tap Share then <b>Add to Home Screen</b>.</p></details>`}
+    <button class="btn danger wide" data-act="st-clear">Delete everything</button>
+    <p class="tiny">Saved on this phone. Works without internet.</p>`);
+}
+function openBackupText(){
+  openSheet('backup','Backup as text',`
+    <button class="btn primary wide" data-act="st-copy">Copy backup</button>
     <label class="fld"><span>Paste a backup to restore it</span><textarea id="st-backup" spellcheck="false"></textarea></label>
     <p class="err" id="st-err" hidden></p>
     <button class="btn line wide" data-act="st-restore">Restore backup</button>
-    <button class="btn danger wide" data-act="st-clear">Delete everything</button>`);
+    <button class="btn soft wide" data-act="settings">Back to settings</button>`);
 }
+
+/* ---------- say your items ----------
+   Step 1: say or type the list ("Sugar, salt, pads, bread"). Step 2: check it. Step 3: the usual Add a product
+   (or Delivery, when the item is already in the shop) opens for each item in turn, so amounts and prices are typed as always.
+   Same-meaning words: a short list of sure pairs (unga = flour) is joined without asking.
+   Anything that only looks similar ("pads" and "sanitary towels") is ALWAYS asked, and the answer is remembered for this shop. */
+const VSAFE_PAIRS=[['unga','flour'],['sukari','sugar'],['chumvi','salt'],['maziwa','milk'],['mkate','bread'],['mayai','egg'],['mchele','rice'],['maharagwe','beans'],['sabuni','soap'],['nyanya','tomato'],['vitunguu','onion'],['mafuta ya kupikia','cooking oil'],['chai','tea leaves'],['kahawa','coffee']];
+const vNorm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\s'&-]/g,' ').replace(/\s+/g,' ').trim();
+const vSing=w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w;
+const vKey=s=>vNorm(s).split(' ').filter(Boolean).map(vSing).join(' ');
+const VSAFE=new Map(VSAFE_PAIRS.map(([a,b])=>[vKey(a),vKey(b)]));
+const vPair=(a,b)=>[vKey(a),vKey(b)].sort().join('|');
+const vDecided=(a,b)=>(S.syn||{})[vPair(a,b)];
+const vSafeSame=(a,b)=>{ const ka=vKey(a), kb=vKey(b); if(ka===kb) return true; if(vDecided(a,b)==='diff') return false; return (VSAFE.get(ka)||ka)===(VSAFE.get(kb)||kb); };
+const vSame=(a,b)=>vSafeSame(a,b)||vDecided(a,b)==='same';
+/* looks alike but may be a different thing: one name's words are inside the other ("pads" and "sanitary pads"), or the two share a last word ("sanitary towels" and "pads" are caught by the list below) */
+const VMAYBE=[['pad','sanitary pad','sanitary towel','towel','sanitary'],['soda','soft drink','fizzy drink'],['biscuit','cookie'],['airtime','credit'],['juice','squash']];
+function vMaybe(a,b){
+  if(vSafeSame(a,b)) return false; const d=vDecided(a,b); if(d) return false;
+  const wa=vKey(a).split(' '), wb=vKey(b).split(' ');
+  const [s,l]=wa.length<=wb.length?[wa,wb]:[wb,wa];
+  if(s.length<l.length&&s.every(w=>l.includes(w))) return true;
+  return VMAYBE.some(g=>{ const ka=vKey(a), kb=vKey(b); return g.some(x=>vKey(x)===ka)&&g.some(x=>vKey(x)===kb); });
+}
+function vParse(text){
+  return String(text||'').replace(/\b(and then|and also|then|also|plus|and)\b/gi,',').split(/[,;\n.]+/)
+    .map(x=>x.replace(/^\s*(i have|we have|i want|i need|add|put|please|some|got|a|an|the)\s+/i,'').trim()).filter(x=>x&&x.length<=40);
+}
+let VR=null;      /* the checked list: rows {id,text,st:'new'|'have'|'ask'|'merged',ref,refName,from} */
+let vRec=null, vWant=false;
+function vRows(phrases){
+  const rows=[];
+  phrases.forEach((raw,i)=>{
+    const text=cap(raw.trim()), row={id:'v'+i+uid(),text,st:'new'};
+    const have=S.items.find(it=>vSame(text,it.name));
+    if(have){ const dupe=rows.find(r=>r.st==='have'&&r.ref===have.id); if(dupe){ dupe.from=dupe.from||text; return; } row.st='have'; row.ref=have.id; row.refName=itName(have); if(vKey(text)!==vKey(have.name)) row.from=text; row.text=have.name; row.stock=true; rows.push(row); return; }
+    const mi=S.items.find(it=>vMaybe(text,it.name));
+    if(mi){ row.st='ask'; row.ref=mi.id; row.refName=itName(mi); row.refKind='item'; rows.push(row); return; }
+    const prev=rows.find(r=>vSame(text,r.text));
+    if(prev){ prev.from=prev.from||''; prev.also=(prev.also||[]).concat(text); return; }
+    const pm=rows.find(r=>r.st==='new'&&vMaybe(text,r.text));
+    if(pm){ row.st='ask'; row.ref=pm.id; row.refName=pm.text; row.refKind='row'; rows.push(row); return; }
+    /* the same item said twice in the list is only listed once; keep the first name (English if one was English) */
+    rows.push(row);
+  });
+  return rows;
+}
+const micSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function openSay(text){
+  openSheet('say','Say your items',`
+    <p class="hint">Say the things you sell, one after another. Pause a little between items. Swahili words like <b>unga</b> are fine.</p>
+    ${SR?`<button class="micbtn" data-act="say-mic" id="say-mic">${micSvg}<span>Tap and speak</span></button>`:'<p class="calc">This phone cannot listen for speech here. Type the items below. You can also tap the microphone on your keyboard.</p>'}
+    <p class="hint sm" id="say-st" hidden></p>
+    <label class="fld"><span>Your items</span><textarea id="say-ta" spellcheck="false" placeholder="Sugar, salt, pads, bread, cooking fat" style="font-size:1rem;min-height:110px">${esc(text||'')}</textarea></label>
+    <button class="btn primary wide" data-act="say-check">Check my list</button>`);
+}
+function sayStatus(m){ const e=$('#say-st'); if(e){ e.textContent=m||''; e.hidden=!m; } }
+function sayStop(){ vWant=false; try{ vRec&&vRec.stop(); }catch(e){} const b=$('#say-mic'); if(b){ b.classList.remove('live'); b.querySelector('span').textContent='Tap and speak'; } }
+function sayStart(){
+  const ta=$('#say-ta'), btn=$('#say-mic'); if(!SR||!ta) return;
+  if(!navigator.onLine){ sayStatus('Speaking needs internet. You can type the items instead.'); return; }
+  vWant=true; btn.classList.add('live'); btn.querySelector('span').textContent='Listening… tap to stop'; sayStatus('');
+  const go=()=>{
+    let base=ta.value.trim(); const rec=new SR(); vRec=rec; rec.lang='en-KE'; rec.continuous=true; rec.interimResults=true; rec.maxAlternatives=1;
+    rec.onresult=e=>{ const parts=[]; for(let i=0;i<e.results.length;i++) parts.push(e.results[i][0].transcript.trim()); ta.value=(base?base+', ':'')+parts.filter(Boolean).join(', '); };
+    rec.onerror=e=>{ vWant=false; sayStatus(e.error==='not-allowed'||e.error==='service-not-allowed'?'The microphone is blocked. Allow it for this site, or type the items.':e.error==='network'?'Speaking needs internet. You can type the items instead.':e.error==='no-speech'?'I did not hear anything. Tap and try again.':'Could not listen just now. You can type the items.'); };
+    rec.onend=()=>{ if(vWant&&$('#say-ta')){ base=ta.value.trim(); try{ go(); }catch(x){ sayStop(); } } else sayStop(); };
+    rec.start();
+  };
+  try{ go(); }catch(e){ sayStop(); sayStatus('Could not listen just now. You can type the items.'); }
+}
+function sayCheck(){
+  sayStop(); const ta=$('#say-ta'); const ph=vParse(ta?ta.value:'');
+  if(!ph.length){ sayStatus('Say or type at least one item first.'); return; }
+  if(ph.length>60){ sayStatus('That is a lot at once. Do about 30 items at a time.'); return; }
+  VR={rows:vRows(ph),text:ta.value}; sayReview();
+}
+function sayRowHTML(r){
+  const tag=r.st==='have'?'<span class="vtag have">In your shop</span>':r.st==='ask'?'<span class="vtag ask">Check</span>':'<span class="vtag">New</span>';
+  let note='';
+  if(r.st==='have') note=`<p class="vnote"><b>${esc(r.refName)}</b> is already in your shop${r.from?` (you said “${esc(r.from)}”)`:''}.</p><div class="vbtns"><label class="tick" style="flex:1;margin:0"><input type="checkbox" data-say="stock" data-id="${r.id}" ${r.stock?'checked':''}><span>Add stock to it<small>Opens Delivery for it</small></span></label>${r.from?`<button class="btn line" data-act="say-diff" data-id="${r.id}">Not the same</button>`:''}</div>`;
+  if(r.st==='ask') note=`<p class="vnote">Is <b>${esc(r.text)}</b> the same as <b>${esc(r.refName)}</b>${r.refKind==='item'?' (already in your shop)':''}?</p><div class="vbtns"><button class="btn soft" data-act="say-same" data-id="${r.id}">Same thing</button><button class="btn soft" data-act="say-other" data-id="${r.id}">Different</button></div>`;
+  if(r.st==='new'&&r.also&&r.also.length) note=`<p class="vnote">Joined with “${esc(r.also.join('”, “'))}”: one item.</p>`;
+  const split=r.st==='new'&&/\s/.test(r.text)&&!r.also?`<button class="linkbtn" data-act="say-split" data-id="${r.id}" style="color:var(--brand);align-self:flex-start">Split into separate items</button>`:'';
+  return `<div class="vrow" data-id="${r.id}"><div class="vtop">${r.st==='have'?`<b style="flex:1;padding:9px 4px">${esc(r.text)}</b>`:`<input value="${esc(r.text)}" data-say="name" data-id="${r.id}" aria-label="Item name" autocomplete="off">`}${tag}<button class="x" data-act="say-del" data-id="${r.id}" aria-label="Remove">×</button></div>${note}${split}</div>`;
+}
+function sayGoState(){
+  const rows=VR.rows, asks=rows.filter(r=>r.st==='ask').length, n=rows.filter(r=>(r.st==='new'&&r.text.trim())||(r.st==='have'&&r.stock)).length;
+  return {off:!!asks||!n,label:asks?`Answer ${asks} ${asks===1?'question':'questions'} first`:n?`Next: add amounts and prices (${n})`:'Nothing to add'};
+}
+function sayReview(){
+  const rows=VR.rows, g=sayGoState();
+  openSheet('say','Check your list',`
+    <p class="hint">${rows.length} ${rows.length===1?'item':'items'}. Fix any that were heard wrongly.</p>
+    <div class="sb" id="say-rows">${rows.map(sayRowHTML).join('')}</div>
+    <button class="btn primary wide" id="say-go" data-act="say-go" ${g.off?'disabled':''}>${g.label}</button>
+    <button class="btn line wide" data-act="say-back">Back</button>`);
+}
+function sayReviewKeep(){ const b=$('#say-go'); if(!b||!VR) return; const g=sayGoState(); b.disabled=g.off; b.textContent=g.label; }
+const vRow=id=>VR&&VR.rows.find(r=>r.id===id);
+function vSetSyn(a,b,v){ S.syn=S.syn||{}; S.syn[vPair(a,b)]=v; S.rev=(S.rev||0)+1; save(); scheduleBackup(60000); }
+function sayAnswer(id,same){
+  const r=vRow(id); if(!r) return;
+  vSetSyn(r.text,r.refName,same?'same':'diff');
+  if(same){
+    if(r.refKind==='item'){ r.st='have'; r.from=r.text; r.text=item(r.ref)?item(r.ref).name:r.refName; r.stock=true; }
+    else { const t=vRow(r.ref); if(t){ t.also=(t.also||[]).concat(r.text); } VR.rows=VR.rows.filter(z=>z.id!==id); }
+  } else r.st='new';
+  /* other rows may still be waiting on this pair; the answer is remembered, so they are re-checked */
+  sayReview();
+}
+function sayNotSame(id){
+  const r=vRow(id); if(!r||!r.from) return; vSetSyn(r.from,r.refName,'diff'); r.st='new'; r.text=r.from; r.from=''; delete r.ref; sayReview();
+}
+function sayGo(){
+  const q=[]; VR.rows.forEach(r=>{ if(r.st==='new'&&r.text.trim()) q.push({k:'new',name:r.text.trim()}); else if(r.st==='have'&&r.stock&&item(r.ref)) q.push({k:'stock',id:r.ref}); });
+  /* two rows can end up with the same name after editing: add it once */
+  const seen=new Set(); const q2=q.filter(e=>{ const k=e.k==='new'?'n:'+vKey(e.name):'s:'+e.id; if(seen.has(k)) return false; seen.add(k); return true; });
+  if(!q2.length){ toast('Nothing to add.'); return; }
+  VQ={q:q2,n:q2.length,ts:Date.now()}; vqSave(); VR=null; vqNext();
+}
+/* the queue: one item at a time, saved so a phone call in the middle does not lose the list */
+const VQ_KEY='duka-ledger.vq'; let VQ=null;
+function vqSave(){ try{ if(VQ) localStorage.setItem(VQ_KEY,JSON.stringify(VQ)); else localStorage.removeItem(VQ_KEY); }catch(e){} }
+function vqLoad(){ try{ const v=JSON.parse(localStorage.getItem(VQ_KEY)); VQ=v&&Array.isArray(v.q)&&v.q.length?v:null; }catch(e){ VQ=null; } if(VQ&&Date.now()-(VQ.ts||0)>3*DAY){ VQ=null; vqSave(); } }
+function vqNext(){
+  while(VQ&&VQ.q.length&&VQ.q[0].k==='stock'&&!item(VQ.q[0].id)) VQ.q.shift();
+  if(!VQ||!VQ.q.length){ const n=VQ?VQ.n:0; VQ=null; vqSave(); closeSheet(); render(); if(n) toast('Your list is done.'); return; }
+  vqSave(); const e=VQ.q[0];
+  if(e.k==='stock'){ openDelivery(e.id); sheet.dataset.vq='1'; } else { openAdd(e.name); AW.vq=true; }
+  vqBanner();
+}
+function vqPos(){ return VQ?VQ.n-VQ.q.length+1:0; }
+function vqBanner(){
+  const b=sheet&&sheetBody(); if(!b||!VQ||!VQ.q.length) return;
+  const e=VQ.q[0]; if(sheetKind==='add'&&!(AW&&AW.vq)) return; if(sheetKind==='delivery'&&!(sheet&&sheet.dataset.vq)) return;
+  const el=document.createElement('div'); el.className='banner'; el.id='vq-bar';
+  el.innerHTML=`<div><b>Item ${vqPos()} of ${VQ.n}</b><small>${e.k==='stock'?'Adding stock':'New item'}: ${esc(e.k==='stock'?itName(item(e.id)):e.name)}</small></div><div class="stack"><button class="btn line" data-act="vq-skip">Skip</button><button class="btn line" data-act="vq-stop">Stop</button></div>`;
+  b.insertBefore(el,b.firstChild);
+}
+/* called after an item or a delivery is saved */
+function vqAfter(){ if(!VQ||!VQ.q.length) return; VQ.q.shift(); vqSave(); setTimeout(vqNext,350); }
+function vqHTML(){
+  if(!VQ||!VQ.q.length||viewer()) return '';
+  const left=VQ.q.length;
+  return `<div class="banner"><div><b>${left} ${left===1?'item':'items'} left from your list</b><small>${esc(VQ.q.slice(0,3).map(e=>e.k==='stock'?itName(item(e.id)||{name:'?'}):e.name).join(', '))}${left>3?'…':''}</small></div><div class="stack"><button class="btn primary" data-act="vq-continue">Continue</button><button class="btn line" data-act="vq-stop">Clear</button></div></div>`;
+}
+
 function arm(btn,key,text,fn){
   if(armed===key){armed=null;fn();return;}
   armed=key; btn.dataset.o=btn.dataset.o||btn.textContent; btn.textContent=text; btn.classList.add('armed');
@@ -2249,7 +2602,7 @@ function arm(btn,key,text,fn){
 
 /* ---------- events ---------- */
 const VIEW_ONLY_BLOCK=new Set(['pick','pk','cart','pay','deni-open','deni-save','undo','product','delivery','delivery-save','dl-newsize','repack','repack-save','rp',
-  'add-debt','debt-save','db-size','db-q','paid','paid-save','ret','sale-cancel','de-save','de-del','pr-rename-save','size-add','product-del','dl-file','imp-save','aw-later','packsizes','all-new']);
+  'add-debt','debt-save','db-size','db-q','paid','paid-save','ret','sale-cancel','de-save','de-del','pr-rename-save','size-add','product-del','dl-file','imp-save','aw-later','packsizes','all-new','say-open','vq-continue']);
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]'); if(!a) return;
   const b=sheetBody(), act=a.dataset.act;
@@ -2260,9 +2613,30 @@ document.addEventListener('click',e=>{
   switch(act){
     case 'tab': tab=a.dataset.tab; closeSheet(); $('#toast').hidden=true; render(); scrollTo(0,0); break;
     case 'period': period=a.dataset.p; render(); break;
-    case 'sales': openSales(); break;
-    case 'sales-more': openSales(+a.dataset.n); break;
+    case 'sales': RC={p:'today',d:'',q:'',pay:'all',n:25}; openSales(); break;
+    case 'sales-back': openSales(); break;
+    case 'sales-more': RC.n+=25; rcDraw(); break;
     case 'sale': openSale(a.dataset.id); break;
+    case 'rc-p': RC.p=a.dataset.p; RC.d=''; RC.n=25; b.querySelectorAll('[data-act="rc-p"]').forEach(x=>x.setAttribute('aria-pressed',x===a)); b.querySelector('#rc-d').value=''; rcDraw(); break;
+    case 'rc-pay': RC.pay=a.dataset.pay; RC.n=25; b.querySelectorAll('[data-act="rc-pay"]').forEach(x=>x.setAttribute('aria-pressed',x===a)); rcDraw(); break;
+    case 'rc-mode': {RCV.own=a.dataset.own==='1'; b.querySelectorAll('[data-act="rc-mode"]').forEach(x=>x.setAttribute('aria-pressed',x===a)); const x=findReceipt(RCV.id); if(x) b.querySelector('#rc-paper').innerHTML=rcPaper(x,RCV.own); break;}
+    case 'rc-share': rcShare(a.dataset.id); break;
+    case 'rc-copy': rcShare(a.dataset.id,true); break;
+    case 'look': setLook(a.dataset.look); b.querySelectorAll('.look').forEach(x=>x.setAttribute('aria-pressed',x===a)); break;
+    case 'st-backup-open': openBackupText(); break;
+    case 'say-open': openSay(); break;
+    case 'say-mic': if(vWant) sayStop(); else sayStart(); break;
+    case 'say-check': sayCheck(); break;
+    case 'say-back': openSay(VR&&VR.text); break;
+    case 'say-go': sayGo(); break;
+    case 'say-same': sayAnswer(a.dataset.id,true); break;
+    case 'say-other': sayAnswer(a.dataset.id,false); break;
+    case 'say-diff': sayNotSame(a.dataset.id); break;
+    case 'say-del': VR.rows=VR.rows.filter(r=>r.id!==a.dataset.id); if(VR.rows.length) sayReview(); else openSay(VR.text); break;
+    case 'say-split': {const r=vRow(a.dataset.id); if(!r) break; const i=VR.rows.indexOf(r), parts=vRows(r.text.split(/\s+/).filter(Boolean)); VR.rows.splice(i,1,...parts); sayReview(); break;}
+    case 'vq-continue': vqNext(); break;
+    case 'vq-skip': if(VQ){VQ.q.shift(); vqSave(); vqNext();} break;
+    case 'vq-stop': VQ=null; vqSave(); closeSheet(); render(); toast('Stopped. What you already added is kept.'); break;
     case 'ret': returnOne(a.dataset.id,+a.dataset.i); break;
     case 'sale-cancel': arm(a,'sc'+a.dataset.id,'Tap again to cancel this sale',()=>cancelSale(a.dataset.id)); break;
     case 'sfilter': stockFilter=a.dataset.f; render(); break;
@@ -2308,7 +2682,7 @@ document.addEventListener('click',e=>{
       const ex=customers().find(k=>k.toLowerCase()===n.toLowerCase()), who=ex||n, note=b.querySelector('#db-note').value.trim();
       if(dbLines.length){
         const lines=dbLines.map(l=>{const p=pack(l.packId),it=item(p.itemId);return {k:'pack',packId:p.id,itemId:it.id,name:fullName(it,p),qty:l.qty,units:r3(p.size*l.qty),price:priceOf(p,l.qty),cost:costOf(p,l.qty)};});
-        const sale={id:uid(),ts,lines,total:lines.reduce((a,l)=>a+l.price,0),cost:lines.reduce((a,l)=>a+l.cost,0),pay:'deni',customer:who,note};
+        const sale={id:uid(),ts,lines,total:lines.reduce((a,l)=>a+l.price,0),cost:lines.reduce((a,l)=>a+l.cost,0),pay:'deni',customer:who,note,no:newNo(ts)};
         applySale(sale,-1); S.sales.push(sale); dbLines=[]; closeSheet(); commit(); toast(`${who} owes ${ksh(sale.total)} more. Stock updated.`); break;
       }
       S.debts.push({id:uid(),ts,customer:who,amount:amt,note}); closeSheet(); commit(); toast(`${who} owes ${ksh(amt)} more`); break;}
@@ -2355,6 +2729,8 @@ document.addEventListener('click',e=>{
     case 'close': closeSheet(); break;
   }
 });
+document.addEventListener('input',e=>{const t=e.target; if(t.dataset&&t.dataset.say==='name'){const r=vRow(t.dataset.id); if(r){ r.text=t.value; sayReviewKeep(); }}});
+document.addEventListener('change',e=>{const t=e.target; if(t.dataset&&t.dataset.say==='stock'){const r=vRow(t.dataset.id); if(r){ r.stock=t.checked; sayReviewKeep(); }}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape') closeSheet();});
 addEventListener('online',()=>{render();refreshStatus();scheduleBackup(3000);}); addEventListener('offline',render);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;});
@@ -2362,7 +2738,7 @@ addEventListener('appinstalled',()=>{installEvt=null;toast('Done. Open Doppler S
 
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&viewer()&&Date.now()-(acct.watchAt||0)>60000) watchRefresh(false); });
 setInterval(()=>{ if(document.visibilityState==='visible') watchRefresh(false); },120000);
-load(); loadCart(); render(); restoreDraft(); driveReturn(); setTimeout(()=>watchRefresh(false),800); setTimeout(refreshStatus,1500); scheduleBackup(5000); setInterval(()=>scheduleBackup(1000),15*60000); setInterval(refreshStatus,6*3600000);
+load(); loadCart(); vqLoad(); render(); restoreDraft(); driveReturn(); setTimeout(()=>watchRefresh(false),800); setTimeout(refreshStatus,1500); scheduleBackup(5000); setInterval(()=>scheduleBackup(1000),15*60000); setInterval(refreshStatus,6*3600000);
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 })();
