@@ -508,6 +508,7 @@ details.fix summary{font-weight:800;min-height:40px;display:flex;align-items:cen
 
 .scanbtn{flex:none;width:48px;min-height:48px;border:0;border-radius:14px;background:var(--surface);color:var(--ink);display:grid;place-items:center;box-shadow:var(--lift)}
 .scanbtn svg{width:24px;height:24px}
+.bigcode{font-size:1.25rem;letter-spacing:.06em;font-weight:700}
 .scv{width:100%;aspect-ratio:4/3;background:#111;border-radius:14px;object-fit:cover;display:block}
 .scv-wrap{position:relative}.scv-wrap:after{content:"";position:absolute;left:12%;right:12%;top:46%;height:2px;background:rgba(255,80,80,.85);border-radius:2px}
 #shopchip{background:var(--surface);color:var(--ink);border:0;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:var(--lift);min-height:32px}
@@ -542,6 +543,7 @@ const KEY='duka-ledger.v2', DAY=86400000;
 const barSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6v12M8 6v12M12 6v12M16 6v12M20 6v12" stroke-width="1.6"/><path d="M2 3h3M19 3h3M2 21h3M19 21h3" /></svg>';
 const codesOf=()=>S.codes||(S.codes={});
 const normCode=c=>{c=String(c||'').replace(/\D/g,''); return c.length===12?'0'+c:c;};
+const codeOk=c=>{ if(!/^\d+$/.test(c)||![8,12,13,14].includes(c.length)) return true; const d=c.split('').map(Number), chk=d.pop(); let sum=0; for(let i=d.length-1,w=3;i>=0;i--,w=4-w) sum+=d[i]*w; return (10-sum%10)%10===chk; };
 let SC=null;
 
 
@@ -940,7 +942,7 @@ function vStock(){
   const worth=S.items.reduce((a,i)=>a+itemWorth(i),0);
   h+=waitHTML('stock')+qcHTML();
   h+=`<div class="stats"><div><span class="l">Products</span><b>${S.items.length.toLocaleString('en-KE')}</b></div><div><span class="l">Stock worth</span><b>${ksh(worth)}</b></div><div><span class="l">Need attention</span><b class="${nOut+nLow?'wrn':''}">${nOut+nLow}</b></div></div>`;
-  if(S.items.length>6) h+=`<div class="find" style="margin:12px 0 0"><input id="sfind" type="search" placeholder="Search stock" value="${esc(stockQ)}" autocomplete="off" aria-label="Search stock">${viewer()?'':`<button class="scanbtn" data-act="scan-open" data-m="receive" aria-label="Scan a barcode">${barSvg}</button>`}</div>`;
+  if(S.items.length>6) h+=`<div class="find" style="margin:12px 0 0"><input id="sfind" type="search" placeholder="Search stock" value="${esc(stockQ)}" autocomplete="off" aria-label="Search stock">${viewer()?'':`<button class="scanbtn" data-act="scan-open" data-m="link" aria-label="Scan a barcode">${barSvg}</button>`}</div>`;
   if(nOut+nLow) h+=`<div class="seg" style="margin:12px 0 0" role="group" aria-label="Show">${[['all','All'],['low','Running low ('+nLow+')'],['out','Out ('+nOut+')']].map(([k,l])=>`<button data-act="sfilter" data-f="${k}" aria-pressed="${stockFilter===k}">${l}</button>`).join('')}</div>`;
   return h+`<div id="cards-wrap"></div>`;
 }
@@ -1097,6 +1099,12 @@ function closeSheet(){if(SC&&sheetKind==='scan') scanStop(); if(sheet){sheet.rem
 const sheetBody=()=>sheet&&sheet.querySelector('.sb');
 
 /* item details */
+function barcodesHTML(it){
+  if(viewer()||it.mode==='bulk'&&!packsOf(it.id).length) return '';
+  const rows=packsOf(it.id).map(p=>{ const cs=Object.entries(codesOf()).filter(([c,e])=>e.p===p.id);
+    return `<div class="kv" style="align-items:flex-start"><span><b>${esc(plab(p))}</b>${cs.map(([c,e])=>`<small style="display:block;color:var(--muted);font-weight:600">${esc(c)}${e.n>1?' · box of '+e.n:''} <button type="button" class="x" style="width:26px;min-height:26px" data-act="code-del" data-code="${esc(c)}" data-item="${it.id}" aria-label="Remove this barcode">×</button></small>`).join('')||'<small style="display:block;color:var(--muted);font-weight:600">No barcode yet</small>'}</span><button class="btn soft" style="padding:8px 12px" data-act="scan-link" data-id="${p.id}">${barSvg.replace('<svg','<svg width="18" height="18"')} Scan</button></div>`; }).join('');
+  return `<p class="hint" style="font-weight:700;margin-bottom:6px">Barcodes</p><div class="panel">${rows}</div>`;
+}
 function openItem(id){
   const it=item(id); if(!it) return;
   const moves=[...S.deliveries.filter(d=>d.itemId===id).map(d=>({ts:d.ts,t:`Delivery: ${d.packId?(d.qty+(pack(d.packId)?.label?' × '+pack(d.packId).label:'')):qty(d.qty,it.unit)}`,a:ksh(d.paid)})),
@@ -1106,7 +1114,8 @@ function openItem(id){
       ${it.mode==='bulk'?`<div class="kv"><span>Bulk, not yet packed</span><span>${qty(it.bulk,it.unit)}</span></div>`:''}
       ${packsOf(id).map(p=>`<div class="kv"><span>${esc(plab(p))} <span style="color:var(--muted);font-weight:600">at ${ksh(p.price)}</span></span><span class="${p.stock<=0?'down':''}">${p.stock} on shelf</span></div>${p.lots?`<div class="kv lots"><span>${p.lots.map(l=>`${l.n} at ${ksh(l.price)}`).join(', then ')}. The oldest sell first.</span></div>`:''}${laterPrices(p).length?`<div class="kv lots"><span>New price waiting: ${laterPrices(p).map(ksh).join(', ')}</span><button class="btn soft" data-act="all-new" data-id="${p.id}">Sell all at ${ksh(newestPrice(p))} now</button></div>`:''}`).join('')}
     </div>
-    <div class="btns"><button class="btn primary" data-act="delivery" data-id="${id}">Delivery</button>${it.mode==='bulk'?(packsOf(id).length?`<button class="btn soft" data-act="repack" data-id="${id}">Repack</button>`:`<button class="btn soft" data-act="packsizes" data-id="${id}">Set pack sizes</button>`):''}<button class="btn soft" data-act="product" data-id="${id}">Edit</button></div>
+    <div class="btns"><button class="btn primary" data-act="delivery" data-id="${id}">Receive stock</button>${it.mode==='bulk'?(packsOf(id).length?`<button class="btn soft" data-act="repack" data-id="${id}">Repack</button>`:`<button class="btn soft" data-act="packsizes" data-id="${id}">Set pack sizes</button>`):''}<button class="btn soft" data-act="product" data-id="${id}">Edit</button></div>
+    ${barcodesHTML(it)}
     ${moves.length?`<p class="hint" style="font-weight:700">Recent</p><div class="panel">${moves.map(m=>`<div class="kv"><span>${esc(m.t)} <span style="color:var(--muted);font-weight:600">· ${day(m.ts)}</span></span><span>${esc(m.a)}</span></div>`).join('')}</div>`:''}`);
 }
 
@@ -2512,37 +2521,70 @@ function openBackupText(){
    Modes: sell (puts the item in the cart), receive (opens the delivery for it, boxes multiply), link (only teaches the app the codes). */
 const canScan=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&('BarcodeDetector' in window));
 function scanStop(){ if(!SC) return; clearInterval(SC.timer); if(SC.stream) SC.stream.getTracks().forEach(t=>t.stop()); SC=null; }
-function openScan(mode){
+function openScan(mode,target){
   if(viewer()) return toast('You are only watching this shop, so you cannot change anything.');
-  const m=mode||'sell';
-  openSheet('scan','Scan a barcode',`
-    <div class="seg" role="group" aria-label="What are you scanning for">${[['sell','Sell'],['receive','Receive'],['link','Link codes']].map(([k,l])=>`<button type="button" data-act="sc-mode" data-m="${k}" aria-pressed="${k===m}">${l}</button>`).join('')}</div>
+  const m=target?'link':(mode||'sell'), tp=target&&pack(target), ti=tp&&item(tp.itemId);
+  openSheet('scan',ti?'Barcode for '+fullName(ti,tp):'Scan a barcode',`
+    ${ti?'':`<div class="seg" role="group" aria-label="What are you scanning for">${[['sell','Sell'],['receive','Receive'],['link','Link codes']].map(([k,l])=>`<button type="button" data-act="sc-mode" data-m="${k}" aria-pressed="${k===m}">${l}</button>`).join('')}</div>`}
     <p class="hint sm" id="sc-help" style="margin:0"></p>
-    <div class="scv-wrap" id="sc-cam" hidden><video class="scv" id="sc-v" playsinline muted></video></div>
+    <div class="scv-wrap" id="sc-cam" hidden><video class="scv" id="sc-v" playsinline muted data-act="sc-focus"></video></div>
+    <div class="btns" id="sc-tools" hidden><button class="btn primary" data-act="sc-photo">Take a photo</button><button class="btn soft" data-act="sc-torch" id="sc-torch" hidden>Light</button></div>
     <p class="calc" id="sc-msg"></p>
     <div id="sc-res" class="sb"></div>
-    <label class="fld"><span>Or type the number under the barcode</span><input id="sc-code" inputmode="numeric" autocomplete="off" placeholder="e.g. 6161100560012"></label>
-    <button class="btn line wide" data-act="sc-type">Use this number</button>`,b=>scanStart(b,m));
+    <label class="fld"><span>Or type the number under the barcode</span><input id="sc-code" class="bigcode" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="e.g. 6161100560012"></label>
+    <button class="btn line wide" data-act="sc-type">Use this number</button>`,b=>scanStart(b,m,target));
 }
-const SC_HELP={sell:'Each scan puts one in the cart.',receive:'Scan a box or an item to record that it came in.',link:'Scan each product once so the app learns its barcode. Nothing is sold or added.'};
-async function scanStart(b,mode){
-  SC={mode,last:'',lastTs:0,pending:null}; b.querySelector('#sc-help').textContent=SC_HELP[mode];
-  if(!canScan()){ b.querySelector('#sc-msg').textContent='This phone cannot read barcodes with the camera here. Type the number under the barcode instead.'; return; }
+const SC_HELP={target:'Scan the barcode on this product, or take a photo of it.',sell:'Each scan puts one in the cart.',receive:'Scan a box or an item to record that it came in.',link:'Scan each product once so the app learns its barcode. Nothing is sold or added.'};
+async function scanStart(b,mode,target){
+  SC={mode,target:target||'',last:'',lastTs:0,pending:null}; b.querySelector('#sc-help').textContent=target?SC_HELP.target:SC_HELP[mode];
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){ b.querySelector('#sc-msg').textContent='The camera is not available here. Type the number under the barcode instead.'; return; }
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
     if(!SC||sheetKind!=='scan'){ stream.getTracks().forEach(t=>t.stop()); return; }
-    SC.stream=stream; const v=b.querySelector('#sc-v'); v.srcObject=stream; b.querySelector('#sc-cam').hidden=false; await v.play().catch(()=>{});
+    SC.stream=stream; const v=b.querySelector('#sc-v'); v.srcObject=stream; b.querySelector('#sc-cam').hidden=false; b.querySelector('#sc-tools').hidden=false; await v.play().catch(()=>{});
+    const tr=stream.getVideoTracks()[0], cap=(tr&&tr.getCapabilities&&tr.getCapabilities())||{};
+    try{ if(cap.focusMode&&cap.focusMode.includes('continuous')) await tr.applyConstraints({advanced:[{focusMode:'continuous'}]}); }catch(e){}
+    if(cap.torch) b.querySelector('#sc-torch').hidden=false;
+    if(!('BarcodeDetector' in window)){ b.querySelector('#sc-msg').textContent='Hold the barcode in view and tap Take a photo. The app reads the number under it.'; return; }
     const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code']}); SC.busy=false;
-    b.querySelector('#sc-msg').textContent='Point the camera at the barcode.';
+    b.querySelector('#sc-msg').textContent='Point the camera at the barcode. If it will not read, tap Take a photo.';
     SC.timer=setInterval(async()=>{ if(!SC||SC.busy||SC.pending) return; SC.busy=true;
       try{ const r=await det.detect(v); if(r&&r[0]&&SC) scanGot(r[0].rawValue); }catch(e){} if(SC) SC.busy=false; },280);
   }catch(e){ const m=b.querySelector('#sc-msg'); if(m) m.textContent='The camera could not open. Allow the camera for this site, or type the number under the barcode.'; }
+}
+/* tap the picture to focus again; the Light button turns the torch on or off */
+async function scanFocus(){ const tr=SC&&SC.stream&&SC.stream.getVideoTracks()[0]; if(!tr||!tr.applyConstraints) return; const cap=(tr.getCapabilities&&tr.getCapabilities())||{};
+  try{ if(cap.focusMode&&cap.focusMode.includes('single-shot')){ await tr.applyConstraints({advanced:[{focusMode:'single-shot'}]}); setTimeout(()=>{ try{ if(cap.focusMode.includes('continuous')&&SC) tr.applyConstraints({advanced:[{focusMode:'continuous'}]}); }catch(e){} },1200); } }catch(e){} }
+async function scanTorch(){ const tr=SC&&SC.stream&&SC.stream.getVideoTracks()[0]; if(!tr) return; SC.torch=!SC.torch; try{ await tr.applyConstraints({advanced:[{torch:SC.torch}]}); }catch(e){ SC.torch=false; } const bt=$('#sc-torch'); if(bt) bt.textContent=SC.torch?'Light off':'Light'; }
+/* a still photo from the camera on this screen: first the barcode lines, then the numbers printed under them */
+async function scanPhoto(){
+  if(!SC||!SC.stream) return; const v=$('#sc-v'), tr=SC.stream.getVideoTracks()[0], msg=$('#sc-msg'); if(SC.pending||SC.shooting) return; SC.shooting=true;
+  if(msg) msg.textContent='Taking the photo…';
+  let bmp=null;
+  try{ if('ImageCapture' in window&&tr){ const blob=await new ImageCapture(tr).takePhoto(); bmp=await createImageBitmap(blob); } }catch(e){}
+  try{ if(!bmp){ const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight; c.getContext('2d').drawImage(v,0,0); bmp=await createImageBitmap(c); } }catch(e){ SC.shooting=false; if(msg) msg.textContent='The photo did not work. Try again, or type the number.'; return; }
+  let code='';
+  try{ if('BarcodeDetector' in window){ const r=await new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code']}).detect(bmp); if(r&&r[0]) code=r[0].rawValue; } }catch(e){}
+  if(code){ SC.shooting=false; SC.last=''; scanGot(code); return; }
+  if(!(serverOn&&acct.token&&navigator.onLine)){ SC.shooting=false; if(msg) msg.textContent='The barcode lines could not be read. Move closer and try again, or type the number under the barcode.'; return; }
+  if(msg) msg.textContent='Reading the numbers under the barcode…';
+  try{
+    const k=Math.min(1,1600/Math.max(bmp.width,bmp.height)), c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(bmp,0,0,c.width,c.height);
+    const j=await api('/api/read-digits',{method:'POST',json:{image:c.toDataURL('image/jpeg',.88)}});
+    SC.shooting=false; if(!SC) return;
+    const good=j.ok&&(j.digits||[]).find(codeOk);
+    if(good){ SC.last=''; scanGot(good); }
+    else if(j.ok&&(j.digits||[]).length) msg.textContent='The numbers were read but did not add up, so they may be wrong. Take the photo again, a little closer.';
+    else msg.textContent=j.error==='limit'?'Too many photos read today. Type the number under the barcode.':j.error==='no-ai'?'Reading numbers from photos is not switched on yet. Type the number under the barcode.':'Could not read the numbers. Take the photo again, a little closer, or type them.';
+  }catch(e){ SC.shooting=false; if(msg) msg.textContent='Could not reach the server. Type the number under the barcode.'; }
 }
 function scanGot(raw){
   const code=normCode(raw); if(!code||!SC) return; const now=Date.now();
   if(code===SC.last&&now-SC.lastTs<2200) return; SC.last=code; SC.lastTs=now;
   const e=codesOf()[code], p=e&&pack(e.p), it=p&&item(p.itemId), msg=$('#sc-msg'), res=$('#sc-res');
   if(res) res.innerHTML='';
+  if(SC.target){ scanTarget(code,e&&it?{p,it,e}:null); return; }
   if(!e||!it){ scanAsk(code); return; }
   if(SC.mode==='link'){ if(msg) msg.innerHTML=`<b>${esc(fullName(it,p))}</b> is already linked${e.n>1?' (a box of '+e.n+')':''}. Scan the next one.`; return; }
   if(SC.mode==='sell'){
@@ -2553,6 +2595,24 @@ function scanGot(raw){
   /* receive */
   if(e.n>1){ SC.pending=code; res.innerHTML=`<p class="calc"><b>${esc(fullName(it,p))}</b> · a box of ${e.n}</p><label class="fld"><span>How many boxes came?</span><input id="sc-boxes" type="number" inputmode="numeric" min="1" step="1" value="1"></label><button class="btn primary wide" data-act="sc-recv" data-code="${code}">Next</button>`; }
   else scanReceive(p,1);
+}
+/* linking a barcode straight to one size from the product's own page: nothing is received or sold */
+function scanTarget(code,old){
+  SC.pending=code; const tp=pack(SC.target), ti=tp&&item(tp.itemId), msg=$('#sc-msg'), res=$('#sc-res'); if(!tp||!ti) return;
+  if(old&&old.p.id===tp.id){ SC.pending=null; msg.innerHTML=`<b>${esc(code)}</b> is already linked to ${esc(fullName(ti,tp))}.`; return; }
+  msg.innerHTML=`Barcode <b>${esc(code)}</b>`+(old?` is linked to <b>${esc(fullName(old.it,old.p))}</b>. Moving it will unlink that one.`:' is new.');
+  res.innerHTML=`<div class="chips" role="radiogroup" aria-label="What is it"><label class="chip"><input type="radio" name="sc-kind" value="one" checked>One item</label><label class="chip"><input type="radio" name="sc-kind" value="box">A box</label></div>
+    <label class="fld" id="sc-nf" hidden><span>How many items are inside the box?</span><input id="sc-n" type="number" inputmode="numeric" min="2" step="1" placeholder="e.g. 12"></label>
+    <p class="err" id="sc-err" hidden></p>
+    <button class="btn primary wide" data-act="sc-tsave" data-code="${code}">Link to ${esc(fullName(ti,tp))}</button>
+    <button class="btn line wide" data-act="sc-skip">Not this one</button>`;
+  res.querySelectorAll('[name="sc-kind"]').forEach(r=>r.addEventListener('change',()=>{ res.querySelector('#sc-nf').hidden=res.querySelector('[name="sc-kind"]:checked').value!=='box'; }));
+}
+function scanTargetSave(code){
+  const res=$('#sc-res'), err=res.querySelector('#sc-err'), kind=res.querySelector('[name="sc-kind"]:checked').value, n=kind==='box'?Math.floor(toNum(res.querySelector('#sc-n').value)):1, tp=pack(SC.target);
+  if(kind==='box'&&!(n>=2)){ err.textContent='Write how many items are inside the box.'; err.hidden=false; return; }
+  codesOf()[code]={p:tp.id,n}; commit(); const it=item(tp.itemId); scanStop(); closeSheet(); openItem(it.id);
+  toast(kind==='box'?`Saved: a box of ${n} ${itName(it)}`:`Barcode linked to ${fullName(it,tp)}`);
 }
 function scanReceive(p,n){ const it=item(p.itemId); scanStop(); closeSheet(); openDelivery(it.id);
   const row=sheet&&sheet.querySelector(`.dl-row[data-pid="${p.id}"] .dl-n`); if(row){ row.value=n; row.dispatchEvent(new Event('input',{bubbles:true})); } }
@@ -2585,7 +2645,7 @@ function scanSave(code){
   const p=pack(pid), it=item(p.itemId);
   toast(kind==='box'?`Saved: a box of ${n} ${itName(it)}`:`Saved: ${fullName(it,p)}`);
   const msg=$('#sc-msg'); if(msg) msg.innerHTML=`Saved. <b>${esc(fullName(it,p))}</b>${kind==='box'?' · box of '+n:''}`; res.innerHTML='';
-  if(SC) { SC.last=''; SC.lastTs=0; if(mode==='sell'&&kind==='one') scanGot(code); else if(mode==='receive') scanGot(code); }
+  if(SC) { SC.last=''; SC.lastTs=0; if(mode==='sell'&&kind==='one') scanGot(code); }
 }
 
 /* ---------- say your items ----------
@@ -2912,7 +2972,13 @@ document.addEventListener('click',e=>{
     case 'seller-pin': makeSellerPin(); break;
     case 'scan-open': openScan(a.dataset.m); break;
     case 'sc-mode': { const m=a.dataset.m; if(SC) SC.mode=m; document.querySelectorAll('[data-act="sc-mode"]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m)); const h=$('#sc-help'); if(h) h.textContent=SC_HELP[m]; if(SC&&!SC.pending){ SC.last=''; } break; }
-    case 'sc-type': { const v=$('#sc-code').value; if(!normCode(v)){ const m=$('#sc-msg'); m.textContent='Write the number under the barcode.'; break; } if(SC){ SC.last=''; scanGot(v); } break; }
+    case 'sc-type': { const v=normCode($('#sc-code').value), m=$('#sc-msg'); if(!v){ m.textContent='Write the number under the barcode.'; break; } if(!codeOk(v)){ m.innerHTML='That number does not add up, so a digit is probably wrong. Check each digit.'; break; } if(SC){ SC.last=''; SC.pending=null; scanGot(v); } break; }
+    case 'sc-photo': scanPhoto(); break;
+    case 'sc-torch': scanTorch(); break;
+    case 'sc-focus': scanFocus(); break;
+    case 'sc-tsave': scanTargetSave(a.dataset.code); break;
+    case 'scan-link': openScan('link',a.dataset.id); break;
+    case 'code-del': { delete codesOf()[a.dataset.code]; commit(); if(a.dataset.item) openItem(a.dataset.item); break; }
     case 'sc-save': scanSave(a.dataset.code); break;
     case 'sc-skip': if(SC){ SC.pending=null; } $('#sc-res').innerHTML=''; $('#sc-msg').textContent='Skipped. Scan the next one.'; break;
     case 'sc-recv': { const e=codesOf()[a.dataset.code], p=e&&pack(e.p); if(!p) break; const bx=Math.max(1,Math.floor(toNum($('#sc-boxes').value)||1)); scanReceive(p,bx*e.n); break; }
