@@ -2408,7 +2408,7 @@ function acctBoxHTML(){
   const ph=String(acct.phone||''), phs=/^254\d{9}$/.test(ph)?('0'+ph.slice(3)).replace(/^(\d{4})(\d{3})(\d{3})$/,'$1 $2 $3'):ph;
   const drv=d.connected?info('☁️','Google Drive backup',acct.bkErr?esc(acct.bkErr):acct.bkAt?'Last backup '+day(acct.bkAt)+' at '+hhmm(acct.bkAt)+(d.email?' · '+esc(d.email):''):'Connected. Not backed up yet.',!!acct.bkErr):row('☁️','Connect Google Drive','Keeps a copy in your own Drive','drive-connect');
   const own=acct.role!=='seller', many=(acct.shops||[]).length>1;
-  const shopsRows=own?(many?row('🏬','Your shops',esc((acct.shops||[]).map(x=>x.name).join(', ')),'shops-open'):'')+row('➕','Add another shop','Same phone number and PIN. Its own free month.','shop-add')+row('🧑‍💼','PIN for the person who sells','Opens only this shop. Cannot add shops or change Drive.','seller-pin')+row('🎁','Transfer this shop','Give it to another owner and phone number','xfer-open')+row('📥','Receive a shop','Type a transfer code','xfer-recv'):info('🧑‍💼','Signed in to sell','You see only this shop');
+  const shopsRows=own?(many?row('🏬','Your shops',esc((acct.shops||[]).map(x=>x.name).join(', ')),'shops-open'):'')+row('➕','Add another shop','Same phone number and PIN. Its own free month.','shop-add')+row('🧑‍💼','PIN for the person who sells','Opens only this shop. Cannot add shops or change Drive.','seller-pin')+(many?row('🗑️','Delete this shop','Removes it from your account','shop-del-open'):'')+row('🎁','Transfer this shop','Give it to another owner and phone number','xfer-open')+row('📥','Receive a shop','Type a transfer code','xfer-recv'):info('🧑‍💼','Signed in to sell','You see only this shop');
   return `<div class="set-grp">${info('🏪',esc(acct.name||S.shop||'Your shop'),esc(phs)+' · '+acctLine())}${acct.status!=='paid'?row('💳','How to pay','','paywall'):''}${own?drv:(d.connected?drv:'')}</div>
     <div class="set-grp">${shopsRows}</div>
     ${d.connected&&own?`<div class="btns"><button class="btn primary" data-act="drive-backup">Back up now</button><button class="btn soft" data-act="drive-restore">Restore from Drive</button></div>`:''}`;
@@ -3058,7 +3058,12 @@ document.addEventListener('click',e=>{
     case 'watch-start': startWatching(); break;
     case 'watch-refresh': watchRefresh(true); break;
     case 'watch-stop': arm(a,'wst','Tap again to stop watching',()=>stopWatching()); break;
-    case 'st-name': S.shop=b.querySelector('#st-name').value.trim(); closeSheet(); commit(); break;
+    case 'st-name': { S.shop=b.querySelector('#st-name').value.trim(); closeSheet(); commit();
+      if(S.shop&&acct.token&&acct.role!=='seller'&&acct.role!=='viewer'){ api('/api/shop/rename',{method:'POST',json:{name:S.shop}}).then(j=>{ if(j&&j.ok){ acct.name=j.name; acct.shops=shopList().map(x=>x.id===acct.id?Object.assign({},x,{name:j.name}):x); saveAcct(); render(); } }).catch(()=>{}); } break; }
+    case 'shop-del-open': openSheet('shopdel','Delete this shop?',`<p><b>${esc(acct.name||S.shop||'This shop')}</b> will be removed from your phone and from your account. Its sales and stock records here are erased.</p><p class="calc bad">This cannot be undone. A backup already in your Google Drive stays there. Tap <b>Backup as text</b> first if you want a copy.</p><p class="err" id="sd-err" hidden></p><button class="btn danger wide" data-act="shop-del">Yes, delete this shop</button><button class="btn line wide" data-act="close">Keep it</button>`); break;
+    case 'shop-del': { const err=$('#sd-err'), fail=m=>{err.textContent=m;err.hidden=false;}; if(!navigator.onLine) return fail('This needs internet.');
+      api('/api/shop/delete',{method:'POST'}).then(j=>{ if(!j.ok) return fail(j.error==='last-shop'?'This is your only shop, so it cannot be deleted. Add another shop first.':'Could not delete. Try again.');
+        const dead=acct.id, rest=shopList().filter(x=>x.id!==dead); try{ localStorage.removeItem(stashKey(dead)); }catch(e){} acct.shops=rest; acct.id=''; switchShop(rest[0].id); toast('Shop deleted'); }).catch(()=>fail('Could not reach the server. Try again.')); break; }
     case 'install': if(installEvt){installEvt.prompt(); installEvt.userChoice.finally(()=>{installEvt=null;closeSheet();});} break;
     case 'st-copy': {const txt=JSON.stringify(S), ta=b.querySelector('#st-backup'), fb=()=>{ta.value=txt;ta.select();toast('Select all the text in the box and copy it.');};
       try{navigator.clipboard.writeText(txt).then(()=>toast('Backup copied. Paste it somewhere safe, like WhatsApp to yourself.'),fb);}catch(x){fb();} break;}
