@@ -512,6 +512,34 @@ details.fix summary{font-weight:800;min-height:40px;display:flex;align-items:cen
 .scv{width:100%;aspect-ratio:4/3;background:#111;border-radius:14px;object-fit:cover;display:block}
 .scv-wrap{position:relative}.scv-wrap:after{content:"";position:absolute;left:12%;right:12%;top:46%;height:2px;background:rgba(255,80,80,.85);border-radius:2px}
 #shopchip{background:var(--surface);color:var(--ink);border:0;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:var(--lift);min-height:32px}
+
+/* ---------- laptop and desktop: a side menu, a wider page, windows in the middle ---------- */
+@media (min-width:960px){
+  body{padding-left:210px}
+  .col{max-width:1120px}
+  header.gut{padding-top:6px}
+  nav.tabs{top:0;left:0;right:auto;bottom:0;width:210px;box-shadow:1px 0 0 var(--line);padding:92px 12px 16px;overflow:auto}
+  nav.tabs .col{display:flex;flex-direction:column;gap:6px;max-width:none}
+  nav.tabs button{flex-direction:row;justify-content:flex-start;gap:12px;min-height:50px;padding:0 14px;border-radius:14px;font-size:1rem;width:100%}
+  nav.tabs button .ic{width:34px;height:34px;border-radius:12px}
+  nav.tabs button.on{background:var(--brand-soft)}
+  nav.tabs .on .ic{background:var(--brand);color:#fff}
+  main{padding-block:10px 120px}
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  #cartbar{left:210px;bottom:16px}
+  #cartbar .col{max-width:560px}
+  #toast{left:calc(50% + 105px);bottom:28px}
+  .scrim{align-items:center;padding:24px}
+  .sheet{max-width:600px;max-height:88vh;border-radius:24px;padding-top:12px;padding-bottom:24px;animation:pop .16s ease-out}
+  .sheet .grab{display:none}
+  .banner,.stats,.big,.pair{max-width:none}
+  .find{max-width:640px}
+  .vh h2{font-size:2rem}
+  #qc{max-width:640px}
+}
+@keyframes pop{from{transform:scale(.97);opacity:.6}}
+@media (min-width:1400px){ .col{max-width:1240px} .tiles{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))} }
 </style>
 </head>
 <body>
@@ -678,6 +706,8 @@ function sizeIn(label,unit){
   if(unit==='pcs') return q.u==='pcs'?q.n:null;
   const stem=uOne(unit).slice(0,4); return q.u.startsWith(stem)?q.n:null;
 }
+/* things that differ only by price need no size: a missing size becomes "Ksh 30" when there is more than one version */
+function autoLabel(rows,bulk){ if(bulk) return; const multi=rows.length>1; rows.forEach(r=>{ if(!r.label&&multi&&r.price>0) r.label='Ksh '+r.price; }); const seen={}; rows.forEach(r=>{ const k=(r.label||'').toLowerCase(); if(!k) return; seen[k]=(seen[k]||0)+1; if(seen[k]>1) r.label+=' #'+seen[k]; }); }
 const FRS={0.25:'¼',0.5:'½',0.75:'¾'};
 /* the app's standard way of writing a size */
 function canon(v,unit){
@@ -834,10 +864,13 @@ function tidyLots(p){
   if(m.length){p.price=m[0].price; p.cost=m[0].cost;}
   if(m.length>1) p.lots=m; else delete p.lots;
 }
+/* stock with no buying price counts as bought at (100 - margin)% of its selling price, when the shop has set a margin */
+const estPct=()=>{const m=+S.margin; return m>0&&m<90?m:0;};
+const lotCost=(l,price)=>l.cost>0?l.cost:(estPct()?Math.round(price*(1-estPct()/100)*100)/100:0);
 function takeLots(p,q){
   const out=[], ls=lotsOf(p); let left=q;
-  for(const l of ls){ if(left<=0) break; const k=Math.min(left,l.n); if(k>0){out.push({n:k,price:l.price,cost:l.cost||0}); left-=k;} }
-  if(left>0){const l=ls[ls.length-1]||p; out.push({n:left,price:l.price,cost:l.cost||0});}
+  for(const l of ls){ if(left<=0) break; const k=Math.min(left,l.n); if(k>0){out.push({n:k,price:l.price,cost:lotCost(l,l.price),e:!(l.cost>0)&&estPct()>0}); left-=k;} }
+  if(left>0){const l=ls[ls.length-1]||p; out.push({n:left,price:l.price,cost:lotCost(l,l.price),e:!(l.cost>0)&&estPct()>0});}
   return out;
 }
 const priceOf=(p,q)=>takeLots(p,q).reduce((a,l)=>a+l.n*l.price,0);
@@ -933,7 +966,7 @@ function stockStates(){
   S.items.forEach(it=>{const ps=packsOf(it.id); const allOut=ps.length&&ps.every(p=>p.stock<=0)&&!(it.mode==='bulk'&&it.bulk>0); st.set(it.id,allOut?'out':low.has(it.id)?'low':'ok');});
   return st;
 }
-const itemWorth=it=>(it.mode==='bulk'?Math.max(0,it.bulk)*(it.cost||0):0)+packsOf(it.id).reduce((a,p)=>a+lotsOf(p).reduce((b,l)=>b+Math.max(0,l.n)*(l.cost||0),0),0);
+const itemWorth=it=>(it.mode==='bulk'?Math.max(0,it.bulk)*(it.cost||0):0)+packsOf(it.id).reduce((a,p)=>a+lotsOf(p).reduce((b,l)=>b+Math.max(0,l.n)*lotCost(l,l.price),0),0);
 const initials=n=>{const w=n.replace(/\(.*?\)/g,'').trim().split(/\s+/);return (w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase();};
 function vStock(){
   let h=`<div class="vh"><h2>Stock</h2>${S.items.length?'<button class="btn soft" data-act="delivery">Receive stock</button>':''}<button class="btn soft" data-act="say-open" aria-label="Say your items" style="padding:11px 13px">${micSvg.replace('<svg','<svg width="22" height="22"')}</button><button class="btn primary" data-act="product">+ New product</button></div>${vqHTML()}`;
@@ -997,7 +1030,7 @@ function vReport(){
   h+=`<div class="big hero"><div class="l">Money in</div><div class="v">${ksh(gNow.total)}</div><div class="s">${dg===null?(period==='today'?'Today so far':'This period'):`<span class="${dg>=0?'up':'down'}">${Math.abs(dg)}% ${dg>=0?'more':'less'}</span> ${cmp}`}</div>
     <div class="split2"><div>${payImg('cash','pmini')}<span>Cash</span><b>${ksh(gNow.cash)}</b></div><div>${payImg('mpesa','pmini')}<span>M-Pesa</span><b>${ksh(gNow.mpesa)}</b></div></div>
     ${gNow.back||onDebt?`<div class="s" style="margin-top:8px">${gNow.back?`Includes ${ksh(gNow.back)} of debts paid back.`:''}${gNow.back&&onDebt?' ':''}${onDebt?`${ksh(onDebt)} more was sold on debt.`:''}</div>`:''}</div>
-    <div class="pair"><div><div class="l">Profit</div><div class="v">${ksh(prof)}</div></div><div><div class="l">Customers</div><div class="v">${ss.length}</div></div></div>`;
+    <div class="pair"><div><div class="l">Profit${ss.some(x=>x.lines.some(l=>l.est))?' <small style="font-weight:600">(partly estimated)</small>':''}</div><div class="v">${ksh(prof)}</div></div><div><div class="l">Customers</div><div class="v">${ss.length}</div></div></div>`;
   const bp={cash:0,mpesa:0,deni:0}; ss.forEach(s=>bp[s.pay]+=s.total);
   const pays=S.payments.filter(p=>p.ts>=from);
   if(pays.length){const pm={cash:0,mpesa:0,other:0}; pays.forEach(p=>pm[p.method==='cash'||p.method==='mpesa'?p.method:'other']+=p.amount);
@@ -1006,6 +1039,9 @@ function vReport(){
   const top={}; ss.forEach(s=>s.lines.forEach(l=>{const t=top[l.name]=top[l.name]||{n:0,r:0};t.n+=l.qty;t.r+=l.price;}));
   const tl=Object.entries(top).sort((a,b)=>b[1].r-a[1].r).slice(0,5);
   if(tl.length) h+=`<p class="sec">Best sellers</p><div class="panel">${tl.map(([n,t])=>`<div class="kv"><span>${esc(n)} <span style="color:var(--muted);font-weight:600">× ${t.n}</span></span><span>${ksh(t.r)}</span></div>`).join('')}</div>`;
+  { const br={}; ss.forEach(x=>x.lines.forEach(l=>{ const it=item(l.itemId), b=it&&it.brand; if(!b) return; const t=br[b]=br[b]||{n:0,r:0}; t.n+=l.qty; t.r+=l.price; }));
+    const bl=Object.entries(br).sort((a,b)=>b[1].n-a[1].n).slice(0,6);
+    if(bl.length>=2) h+=`<p class="sec">Brands that sell fastest</p><div class="panel">${bl.map(([n,t])=>`<div class="kv"><span>${esc(n)} <span style="color:var(--muted);font-weight:600">× ${t.n}</span></span><span>${ksh(t.r)}</span></div>`).join('')}</div>`; }
   const low=lowList();
   if(low.length) h+=`<p class="sec">Running low</p><div class="panel">${low.map(r=>`<div class="kv"><span>${esc(r.name)}</span><span class="${r.out?'down':'wrn'}">${esc(r.text)}</span></div>`).join('')}</div>`;
   const owed=Object.values(balances()).reduce((a,b)=>a+Math.max(0,b.owed),0);
@@ -1076,7 +1112,7 @@ function refreshCart(){if(!cart.length){closeSheet();render();return;} const b=s
 function applySale(s,sign){s.lines.forEach(l=>{if(l.k==='pack'){const p=pack(l.packId); if(p){ if(sign<0) useLots(p,l.qty); else putBack(p,l.qty); }}else{const it=item(l.itemId); if(it)it.bulk=r3(it.bulk+sign*l.units);}});}
 function sell(pay,customer){
   const lines=cart.map(c=>{
-    if(c.k==='pack'){const p=pack(c.packId),it=item(p.itemId);return {k:'pack',packId:p.id,itemId:it.id,name:fullName(it,p),qty:c.qty,units:r3(p.size*c.qty),price:priceOf(p,c.qty),cost:costOf(p,c.qty)};}
+    if(c.k==='pack'){const p=pack(c.packId),it=item(p.itemId);return {k:'pack',packId:p.id,itemId:it.id,name:fullName(it,p),qty:c.qty,units:r3(p.size*c.qty),price:priceOf(p,c.qty),cost:costOf(p,c.qty),est:takeLots(p,c.qty).some(x=>x.e)||undefined};}
     const it=item(c.itemId);return {k:'loose',itemId:it.id,name:it.name+' (loose)',qty:1,units:c.units,price:c.amount,cost:(it.cost||0)*c.units};
   });
   const s={id:uid(),ts:Date.now(),lines,total:lines.reduce((a,l)=>a+l.price,0),cost:lines.reduce((a,l)=>a+l.cost,0),pay,customer:customer||'',no:newNo(Date.now())};
@@ -1123,7 +1159,7 @@ function openItem(id){
 /* form modes: 'single' = one item, one price; 'sizes' = ready to sell in different sizes; 'bulk' = needs repackaging */
 function sizeRow(p,kind,unit,isNew){p=p||{};
   return `<div class="size" data-pid="${p.id||''}">
-    <label class="fld lab"><span>Size</span><input class="s-label" value="${esc(p.label||'')}" placeholder="${kind==='ready'?'e.g. 500 ml':'Type, e.g. quarter'}" autocomplete="off"></label>
+    <label class="fld lab"><span>${kind==='ready'?'Size (optional)':'Size'}</span><input class="s-label" value="${esc(p.label||'')}" placeholder="${kind==='ready'?'e.g. 500 ml, or leave empty':'Type, e.g. quarter'}" autocomplete="off"></label>
     <label class="fld"><span>Price</span><input class="s-price" type="number" inputmode="decimal" min="0" step="any" value="${p.price??''}" placeholder="Ksh"></label>
     <label class="fld"><span class="s-stock-l">${kind==='bulk'&&isNew?'Packed':'On shelf'}</span><input class="s-stock" type="number" inputmode="numeric" min="0" step="1" value="${p.stock??''}" placeholder="0"></label>
     <button type="button" class="x" data-act="size-del" aria-label="Remove size">×</button>
@@ -1258,10 +1294,11 @@ function pfSave(it){
     if(!(rows[0].price>0)) return fail('Set the selling price.');
   } else {
     rows=[...f.querySelectorAll('.size')].map(r=>({pid:r.dataset.pid,label:tidySize(r.querySelector('.s-label').value,mode,unit),price:toNum(r.querySelector('.s-price').value),stock:toNum(r.querySelector('.s-stock').value),size:toNum(r.querySelector('.s-size').value),cost:toNum(r.querySelector('.s-cost').value)})).filter(r=>r.label||r.price>0||r.pid);
-    if(!rows.length) return fail('Add at least one size you sell, like ¼ kg or 500 ml.');
+    if(!rows.length) return fail('Add at least one version you sell. A size is optional; a price is enough.');
+    autoLabel(rows,mode==='bulk');
     const seen=new Set();
     for(const r of rows){
-      if(!r.label) return fail('Every size needs a name, like ¼ kg or 500 ml.');
+      if(!r.label&&!(rows.length===1&&mode!=='bulk')) return fail('Give each size a name, like ¼ kg or 500 ml.');
       if(seen.has(r.label.toLowerCase())) return fail(`${r.label} is listed twice.`); seen.add(r.label.toLowerCase());
       if(!(r.price>0)) return fail(`Set a selling price for ${r.label}.`);
       if(mode==='bulk'){ const v=sizeIn(r.label,unit); if(v) r.size=v; if(!(r.size>0)) return fail(`How many ${uName(unit)} is ${r.label}? Write it under the size.`); }
@@ -1465,9 +1502,10 @@ function awSave(later){
     else {
     const rows=[...f.querySelectorAll('.size')].map(r=>({label:tidySize(r.querySelector('.s-label').value,kind,u),price:toNum(r.querySelector('.s-price').value),n:Math.max(0,Math.floor(toNum(r.querySelector('.s-stock').value)||0)),size:toNum(r.querySelector('.s-size').value)})).filter(r=>r.label||r.price>0);
     if(!rows.length) return fail(kind==='bulk'?'Add at least one pack size, or tap "Add it now, set pack sizes later".':'Add at least one size you sell.');
+    autoLabel(rows,kind==='bulk');
     const seen=new Set();
     for(const r of rows){
-      if(!r.label) return fail('Every size needs a name, like ¼ kg or 500 ml.');
+      if(!r.label&&!(rows.length===1&&kind!=='bulk')) return fail('Give each size a name, like ¼ kg or 500 ml.');
       if(seen.has(r.label.toLowerCase())) return fail(`${r.label} is listed twice.`); seen.add(r.label.toLowerCase());
       if(!(r.price>0)) return fail(`Set a selling price for ${r.label}.`);
       if(kind==='bulk'){ const v=sizeIn(r.label,u); if(v) r.size=v; if(!(r.size>0)) return fail(`How many ${uName(u)} is ${r.label}? Write it under the size.`); }
@@ -1586,7 +1624,7 @@ function dlSave(){
   const seen=new Set(packsOf(it.id).map(p=>(p.label||'').toLowerCase()).filter(Boolean));
   for(const x of rows){
     if(!x.pid&&!(x.label||x.n||x.price)) continue;
-    if(!x.pid){ if(!x.label) return fail('Write the new size, like 800 g.'); if(seen.has(x.label.toLowerCase())) return fail(`${x.label} is already listed.`); seen.add(x.label.toLowerCase()); }
+    if(!x.pid){ if(!x.label&&x.price>0) x.label='Ksh '+x.price; if(!x.label) return fail('Write the new size, like 800 g, or its price.'); if(seen.has(x.label.toLowerCase())) return fail(`${x.label} is already listed.`); seen.add(x.label.toLowerCase()); }
     if(!(x.price>0)) return fail(`Set a selling price for ${x.label||plab(pack(x.pid))}.`);
   }
   if(unl&&anyNew&&!unl.label) return fail(`Write the size of the ${it.name} you already have (e.g. 400 g), so the sizes don't mix up.`);
@@ -2202,7 +2240,7 @@ async function api(path,opt={}){
 function takeStatus(j){ ['status','ends','daysLeft','trialEnds','paidUntil','drive','price','pay','name','phone','id'].forEach(k=>{if(k in j) acct[k]=j[k];}); acct.checked=Date.now(); saveAcct(); }
 async function refreshStatus(){
   if(!serverOn||!acct.token||!navigator.onLine) return;
-  try{ const j=await api('/api/status'); if(j.ok){ takeStatus(j); render(); refreshAcctBox(); } else if(j.error==='bad-token'){ acct={firstOpen:acct.firstOpen}; saveAcct(); render(); } }catch(e){}
+  try{ const j=await api('/api/status'); if(j.ok){ takeStatus(j); render(); refreshAcctBox(); } else if(j.error==='bad-token'){ const rest=(acct.shops||[]).filter(x=>x.id!==acct.id); if(!acct.role && rest.length){ acct.shops=rest; const dead=acct.id; try{ localStorage.removeItem(stashKey(dead)); }catch(e){} acct.id=''; switchShop(rest[0].id); toast('That shop was transferred to another owner.'); } else { acct={firstOpen:acct.firstOpen}; saveAcct(); render(); } } }catch(e){}
 }
 /* view only when the free month or paid time is over (3 days' grace if the phone has been offline) */
 function locked(){
@@ -2363,14 +2401,14 @@ function driveConnect(){
 function acctBoxHTML(){
   const row=(ic,t,s,act)=>`<button class="setrow" data-act="${act}"><span class="si-ic" aria-hidden="true">${ic}</span><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span><span class="chev" aria-hidden="true">›</span></button>`;
   const info=(ic,t,s,bad)=>`<div class="setrow static"><span class="si-ic" aria-hidden="true">${ic}</span><span><b>${t}</b>${s?`<small${bad?' style="color:var(--bad);font-weight:700"':''}>${s}</small>`:''}</span></div>`;
-  if(!acct.token) return `<div class="set-grp">${row('✨','Start your free month','Backs up to your own Google Drive','acct-start')}${row('🔑','Sign in','Already have an account','acct-login-open')}</div>`;
+  if(!acct.token) return `<div class="set-grp">${row('✨','Start your free month','Backs up to your own Google Drive','acct-start')}${row('🔑','Sign in','Already have an account','acct-login-open')}${row('📥','Receive a shop','Someone gave you a transfer code','xfer-recv')}</div>`;
   if(viewer()) return `<div class="set-grp">${info('👀','Watching '+esc(acct.name||S.shop||'the shop'),acct.watchErr?esc(acct.watchErr):acct.watchAt?'View only · updated '+day(acct.watchAt)+' at '+hhmm(acct.watchAt):'View only',!!acct.watchErr)}</div>
     <div class="btns"><button class="btn primary" data-act="watch-refresh">Refresh now</button><button class="btn soft" data-act="watch-stop">Stop watching</button></div>`;
   const d=acct.drive||{};
   const ph=String(acct.phone||''), phs=/^254\d{9}$/.test(ph)?('0'+ph.slice(3)).replace(/^(\d{4})(\d{3})(\d{3})$/,'$1 $2 $3'):ph;
   const drv=d.connected?info('☁️','Google Drive backup',acct.bkErr?esc(acct.bkErr):acct.bkAt?'Last backup '+day(acct.bkAt)+' at '+hhmm(acct.bkAt)+(d.email?' · '+esc(d.email):''):'Connected. Not backed up yet.',!!acct.bkErr):row('☁️','Connect Google Drive','Keeps a copy in your own Drive','drive-connect');
   const own=acct.role!=='seller', many=(acct.shops||[]).length>1;
-  const shopsRows=own?(many?row('🏬','Your shops',esc((acct.shops||[]).map(x=>x.name).join(', ')),'shops-open'):'')+row('➕','Add another shop','Same phone number and PIN. Its own free month.','shop-add')+row('🧑‍💼','PIN for the person who sells','Opens only this shop. Cannot add shops or change Drive.','seller-pin'):info('🧑‍💼','Signed in to sell','You see only this shop');
+  const shopsRows=own?(many?row('🏬','Your shops',esc((acct.shops||[]).map(x=>x.name).join(', ')),'shops-open'):'')+row('➕','Add another shop','Same phone number and PIN. Its own free month.','shop-add')+row('🧑‍💼','PIN for the person who sells','Opens only this shop. Cannot add shops or change Drive.','seller-pin')+row('🎁','Transfer this shop','Give it to another owner and phone number','xfer-open')+row('📥','Receive a shop','Type a transfer code','xfer-recv'):info('🧑‍💼','Signed in to sell','You see only this shop');
   return `<div class="set-grp">${info('🏪',esc(acct.name||S.shop||'Your shop'),esc(phs)+' · '+acctLine())}${acct.status!=='paid'?row('💳','How to pay','','paywall'):''}${own?drv:(d.connected?drv:'')}</div>
     <div class="set-grp">${shopsRows}</div>
     ${d.connected&&own?`<div class="btns"><button class="btn primary" data-act="drive-backup">Back up now</button><button class="btn soft" data-act="drive-restore">Restore from Drive</button></div>`:''}`;
@@ -2418,6 +2456,42 @@ async function makeSellerPin(){
     if(!j.ok) return toast('Could not make a PIN. Try again.');
     openSheet('acct','PIN for the person who sells',`<p class="pin">${esc(j.pin)}</p><p class="calc"><b>${esc(acct.name||S.shop||'This shop')}</b> only. They sign in with the shop's phone number and this PIN. They cannot see your other shops, add shops or change Google Drive. Making a new PIN stops the old one.</p><button class="btn primary wide" data-act="close">Done</button>`);
   }catch(e){ toast('Could not reach the server.'); }
+}
+
+/* ---------- handing the shop to another owner ---------- */
+function openTransfer(){
+  openSheet('xfer','Transfer this shop',`<p class="hint">The shop, with all its records, moves to another phone number. The new owner uses their own number and PIN. After it moves, this phone is signed out of the shop.</p>
+    <label class="fld"><span>The new owner's phone number (optional)</span><input id="xf-to" type="tel" inputmode="tel" placeholder="e.g. 0712 345 678"></label>
+    <p class="calc">If you write her number, only that number can receive it. The code works for one hour. Her Google Drive backup starts once she connects hers.</p>
+    <p class="err" id="xf-err" hidden></p>
+    <button class="btn primary wide" data-act="xfer-go">Make a transfer code</button>`);
+}
+async function makeTransfer(){
+  const err=$('#xf-err'), fail=m=>{err.textContent=m;err.hidden=false;}; if(!navigator.onLine) return fail('This needs internet.');
+  try{ const j=await api('/api/transfer/start',{method:'POST',json:{to:$('#xf-to').value.trim(),data:JSON.stringify(S)}});
+    if(!j.ok) return fail(j.error==='bad-phone'?'Check the phone number.':j.error==='too-big'?'The records are too big to send. Use Backup as text instead.':j.error==='owner-only'?'Only the owner can transfer the shop.':'Could not make the code. Try again.');
+    openSheet('xfer','Give her this code',`<p class="pin">${esc(j.code)}</p><p class="calc">She opens Doppler Shop, taps <b>Receive a shop</b> and types this code. It works for one hour. When she accepts, this phone is signed out of ${esc(acct.name||S.shop||'the shop')}.</p><button class="btn primary wide" data-act="close">Done</button>`);
+  }catch(e){ fail('Could not reach the server. Try again.'); }
+}
+function openReceive(){
+  openSheet('xfer','Receive a shop',`<p class="hint">Type the 6-digit code the owner gave you.</p>
+    <label class="fld"><span>Transfer code</span><input id="rv-code" inputmode="numeric" maxlength="6" class="bigcode" autocomplete="off" placeholder="6 digits"></label>
+    ${acct.token?'':`<label class="fld"><span>Your phone number</span><input id="rv-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0712 345 678"></label>
+    ${S.items.length?'<p class="calc bad">Records already on this phone will be replaced by the shop you receive.</p>':''}`}
+    ${acct.token?'<p class="calc">The shop is added next to your own. You can switch between them from the shop name at the top.</p>':''}
+    <p class="err" id="rv-err" hidden></p><button class="btn primary wide" data-act="xfer-accept">Receive the shop</button>`);
+}
+async function acceptTransfer(){
+  const err=$('#rv-err'), fail=m=>{err.textContent=m;err.hidden=false;}, code=$('#rv-code').value.trim(), phone=$('#rv-phone')?$('#rv-phone').value.trim():'';
+  if(code.replace(/\D/g,'').length<6) return fail('Write the 6-digit code.'); if(!acct.token&&phone.replace(/\D/g,'').length<9) return fail('Write your phone number.'); if(!navigator.onLine) return fail('This needs internet.');
+  try{ const j=await api('/api/transfer/accept',{method:'POST',json:{code,phone}});
+    if(!j.ok) return fail({'bad-code':'That code is wrong or has run out. Ask for a new one.','wrong-phone':'That code was made for a different phone number.','sign-in-first':'This phone number already has an account. Sign in first, then receive the shop.','same-owner':'That shop already belongs to you.','bad-token':'Sign in again, then try once more.','bad-phone':'Check the phone number.'}[j.error]||'Could not receive the shop. Try again.');
+    let d=null; try{ d=j.data?JSON.parse(j.data):null; }catch(e){}
+    const entry={id:j.id,name:j.name,token:j.token};
+    if(acct.token){ acct.shops=shopList().concat([entry]); try{ if(d) localStorage.setItem(stashKey(j.id),JSON.stringify(d)); else localStorage.removeItem(stashKey(j.id)); }catch(e){} saveAcct(); switchShop(j.id); return; }
+    acct.token=j.token; acct.role=''; acct.shops=[entry]; takeStatus(j); S=Object.assign(blank(),d&&Array.isArray(d.items)?d:{shop:j.name}); cart=[]; save(); saveAcct();
+    openSheet('acct','The shop is yours',`<p><b>${esc(j.name)}</b> is now on this phone and under your phone number.</p><p>Your shop PIN is:</p><p class="pin">${esc(j.pin||'')}</p><p class="calc"><b>Write it down now.</b> You need it with your phone number to open your shop on another phone. It is shown only once. Connect Google Drive in Settings so your records are backed up.</p><button class="btn primary wide" data-act="acct-done">I have written it down</button>`); render();
+  }catch(e){ fail('Could not reach the server. Try again.'); }
 }
 function refreshAcctBox(){const box=sheetKind==='settings'&&$('#acct-box'); if(box) box.innerHTML=acctBoxHTML();}
 /* back from Google after connecting Drive */
@@ -2499,6 +2573,7 @@ function openSettings(){
     ${serverOn?`<p class="sec s0">Account</p><div id="acct-box" class="sb">${acctBoxHTML()}</div>`:''}
     <p class="sec s0">More</p>
     <div class="set-grp">
+      <button class="setrow" data-act="margin-open"><span class="si-ic" aria-hidden="true">📈</span><span><b>Estimated profit</b><small>${estPct()?'Stock with no buying price counts as '+estPct()+'% profit':'Off'}</small></span>${chev}</button>
       <button class="setrow" data-act="st-backup-open"><span class="si-ic" aria-hidden="true">📋</span><span><b>Backup as text</b><small>Copy your records, or paste them back</small></span>${chev}</button>
       ${installEvt?`<button class="setrow" data-act="install"><span class="si-ic" aria-hidden="true">📲</span><span><b>Put the app on the home screen</b></span>${chev}</button>`:''}
     </div>
@@ -2793,6 +2868,29 @@ function vqAfter(){ if(!VQ||!VQ.q.length) return; VQ.q.shift(); vqSave(); setTim
 /* ---------- quick questions: the app asks, one at a time, for what is missing ----------
    a selling price, a stock count, a size or type (when a product has more than one kind), and what it cost to buy.
    "Not now" hides a question for 3 days. */
+/* two products that may be the same thing: asked once, like "is this the same person?" */
+function sameCandidates(){
+  const its=S.items.filter(i=>i.mode!=='bulk'||true).slice(0,300), out=[];
+  for(let i=0;i<its.length;i++) for(let j=i+1;j<its.length;j++){
+    const a=its[i], b=its[j]; if((a.brand||'')!==(b.brand||'')) continue;
+    if(vKey(a.name)===vKey(b.name)||vMaybe(a.name,b.name)) out.push([a,b]);
+    if(out.length>=20) return out;
+  }
+  return out;
+}
+function mergeItems(A,B){
+  const pm=new Map();
+  for(const pb of packsOf(B.id).slice()){
+    const pa=packsOf(A.id).find(x=>(x.label||'').toLowerCase()===(pb.label||'').toLowerCase());
+    if(pa){ pa.lots=lotsOf(pa).map(l=>({...l})).concat(lotsOf(pb).map(l=>({...l}))); pa.stock+=pb.stock; tidyLots(pa); if(!(pa.price>0)) pa.price=pb.price; if(pb.nc===undefined) delete pa.nc; pm.set(pb.id,pa.id); S.packs=S.packs.filter(x=>x.id!==pb.id); }
+    else pb.itemId=A.id;
+  }
+  const fixL=l=>{ if(l.itemId===B.id) l.itemId=A.id; if(l.packId&&pm.has(l.packId)) l.packId=pm.get(l.packId); };
+  S.sales.forEach(x=>x.lines.forEach(fixL)); (S.voided||[]).forEach(x=>(x.lines||[]).forEach(fixL));
+  S.deliveries.forEach(fixL); S.repacks.forEach(r=>{ if(r.itemId===B.id) r.itemId=A.id; });
+  Object.values(codesOf()).forEach(e=>{ if(pm.has(e.p)) e.p=pm.get(e.p); });
+  S.items=S.items.filter(x=>x.id!==B.id); _ix=null;
+}
 function qcList(){
   const skip=S.qskip||{}, now=Date.now(), out=[];
   for(const p of S.packs){
@@ -2801,15 +2899,18 @@ function qcList(){
     if(!(p.price>0)) add('price',0);
     else if(p.nc) add('count',1);
     else if(!p.label&&packsOf(it.id).length>1) add('size',2);
-    else if(p.stock>0&&!(lotsOf(p).some(l=>l.cost>0))) add('cost',3);
+    else if(p.stock>0&&!estPct()&&!(lotsOf(p).some(l=>l.cost>0))) add('cost',3);
     if(p.nc&&!(p.price>0)&&!out.some(q=>q.p===p&&q.k==='count')){ /* count is asked after the price */ }
   }
-  return out.sort((a,b)=>a.rank-b.rank||itName(a.it).localeCompare(itName(b.it)));
+  for(const [a,b] of sameCandidates()){ const key='same'+a.id+b.id; if(skip[key]&&now-skip[key]<2592e5) continue; if(vDecided(a.name,b.name)) continue; out.push({k:'same',rank:2.5,a,b,key,it:a,p:null}); }
+  return out.sort((x,y)=>x.rank-y.rank||itName(x.it).localeCompare(itName(y.it)));
 }
 function qcHTML(){
   if(viewer()||!S.items.length) return '';
   const l=qcList(); if(!l.length) return '';
-  const q=l[0], nm='<span style="font-weight:800">'+esc(fullName(q.it,q.p))+'</span>';
+  const q=l[0];
+  if(q.k==='same') return `<div class="banner" id="qc" style="display:block"><b>Quick question</b><p style="margin:6px 0 10px">Are <span style="font-weight:800">${esc(itName(q.a))}</span> and <span style="font-weight:800">${esc(itName(q.b))}</span> the same product?</p><p class="hint sm" style="margin:0 0 10px">If yes, they become one product and their stock is added together.</p><div class="stack"><button class="btn line" data-act="qc-same" data-v="no" data-a="${q.a.id}" data-b="${q.b.id}">No, different</button><button class="btn primary" data-act="qc-same" data-v="yes" data-a="${q.a.id}" data-b="${q.b.id}">Yes, same</button></div><button class="linkbtn" style="margin-top:8px" data-act="qc-skip" data-key="${q.key}">Not now</button></div>`;
+  const nm='<span style="font-weight:800">'+esc(fullName(q.it,q.p))+'</span>';
   const ask={price:[`What is the selling price of ${nm}?`,'Ksh','number','Selling price'],count:[`How many ${nm} are on the shelf?`,'How many','number','How many'],size:[`<span style="font-weight:800">${esc(itName(q.it))}</span> comes in more than one kind. What size or type is this one?`,'e.g. 500 g or Large','text','Size or type'],cost:[`What did you pay for each ${nm}? This lets the app show your profit.`,'Ksh','number','Buying price, each']}[q.k];
   return `<div class="banner" id="qc" style="display:block"><b>Quick question</b><small style="display:block;margin:2px 0 8px">A few seconds, and the app gets better for your shop.</small><p style="margin:0 0 8px">${ask[0]}</p>
     <label class="fld"><span>${ask[3]}</span><input id="qc-v" type="${ask[2]}" ${ask[2]==='number'?'inputmode="decimal" min="0" step="any"':''} placeholder="${ask[1]}" autocomplete="off"></label>
@@ -2970,6 +3071,16 @@ document.addEventListener('click',e=>{
     case 'shop-add': openNewShop(); break;
     case 'shop-add-save': addShop(); break;
     case 'seller-pin': makeSellerPin(); break;
+    case 'xfer-open': openTransfer(); break;
+    case 'xfer-go': makeTransfer(); break;
+    case 'xfer-recv': openReceive(); break;
+    case 'xfer-accept': acceptTransfer(); break;
+    case 'margin-open': openSheet('margin','Estimated profit',`<p class="hint">For stock where you do not know the buying price. The app counts it as bought for a share of the selling price, so profit can still be worked out. Real buying prices from deliveries always win.</p>
+      <label class="fld"><span>Profit margin (% of the selling price)</span><input id="mg" type="number" inputmode="decimal" min="0" max="89" step="any" value="${estPct()||''}" placeholder="e.g. 20"></label>
+      <p class="calc">At 20%, something that sells for Ksh 100 counts as bought for Ksh 80. Leave it empty to turn this off.</p>
+      <button class="btn primary wide" data-act="margin-save">Save</button>`); break;
+    case 'margin-save': { const v=toNum($('#mg').value); if(v>0&&v<90) S.margin=v; else delete S.margin; closeSheet(); commit(); toast(S.margin?'Profit estimate set to '+S.margin+'%':'Profit estimate off'); break; }
+    case 'qc-same': { const A=item(a.dataset.a), B=item(a.dataset.b); if(!A||!B) break; if(a.dataset.v==='yes'){ mergeItems(A,B); S.syn=S.syn||{}; S.syn[vPair(A.name,B.name)]='same'; commit(); toast(A.name+' and '+B.name+' are now one product.'); } else { S.syn=S.syn||{}; S.syn[vPair(A.name,B.name)]='diff'; commit(); } break; }
     case 'scan-open': openScan(a.dataset.m); break;
     case 'sc-mode': { const m=a.dataset.m; if(SC) SC.mode=m; document.querySelectorAll('[data-act="sc-mode"]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m)); const h=$('#sc-help'); if(h) h.textContent=SC_HELP[m]; if(SC&&!SC.pending){ SC.last=''; } break; }
     case 'sc-type': { const v=normCode($('#sc-code').value), m=$('#sc-msg'); if(!v){ m.textContent='Write the number under the barcode.'; break; } if(!codeOk(v)){ m.innerHTML='That number does not add up, so a digit is probably wrong. Check each digit.'; break; } if(SC){ SC.last=''; SC.pending=null; scanGot(v); } break; }
