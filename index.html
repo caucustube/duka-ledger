@@ -873,7 +873,7 @@ function vSell(){
   if(!S.packs.length) return `${sellBanner()}<div class="vh"><h2>Sell</h2></div>${waitHTML('sell')}${vqHTML()}`+empty('Your shop is empty','Add the things you sell, one at a time. Start with something you sell every day, like sugar.','+ Add a product','product')+`<button class="btn soft wide" data-act="say-open" style="margin-top:10px">${micSvg.replace('<svg','<svg width="20" height="20"')} Say your items instead</button>`;
   const td=sod(Date.now()), tdS=S.sales.filter(x=>x.ts>=td), tdT=tdS.reduce((a,x)=>a+x.total,0);
   return `${sellBanner()}<div class="vh"><h2>Sell</h2>${S.sales.length||(S.voided||[]).length?'<button class="btn line" data-act="sales">Receipts</button>':''}</div>
-    ${tdS.length?`<p class="today">Today so far <b>${ksh(tdT)}</b> from ${tdS.length} ${tdS.length===1?'sale':'sales'}</p>`:''}${waitHTML('sell')}${vqHTML()}
+    ${tdS.length?`<p class="today">Today so far <b>${ksh(tdT)}</b> from ${tdS.length} ${tdS.length===1?'sale':'sales'}</p>`:''}${waitHTML('sell')}${vqHTML()}${qcHTML()}
     <div class="find"><input id="find" type="search" placeholder="Search ${S.items.length} products" value="${esc(findQ)}" autocomplete="off" aria-label="Search products"></div>
     <div id="tiles-wrap"></div>`;
 }
@@ -925,7 +925,7 @@ function vStock(){
   if(!S.items.length) return h+empty('Nothing here yet','Add each product once with its sizes and prices. After that, record deliveries as they come in.','+ Add a product','product');
   const st=stockStates(); let nOut=0,nLow=0; st.forEach(v=>{if(v==='out')nOut++;else if(v==='low')nLow++;});
   const worth=S.items.reduce((a,i)=>a+itemWorth(i),0);
-  h+=waitHTML('stock');
+  h+=waitHTML('stock')+qcHTML();
   h+=`<div class="stats"><div><span class="l">Products</span><b>${S.items.length.toLocaleString('en-KE')}</b></div><div><span class="l">Stock worth</span><b>${ksh(worth)}</b></div><div><span class="l">Need attention</span><b class="${nOut+nLow?'wrn':''}">${nOut+nLow}</b></div></div>`;
   if(S.items.length>6) h+=`<div class="find" style="margin:12px 0 0"><input id="sfind" type="search" placeholder="Search stock" value="${esc(stockQ)}" autocomplete="off" aria-label="Search stock"></div>`;
   if(nOut+nLow) h+=`<div class="seg" style="margin:12px 0 0" role="group" aria-label="Show">${[['all','All'],['low','Running low ('+nLow+')'],['out','Out ('+nOut+')']].map(([k,l])=>`<button data-act="sfilter" data-f="${k}" aria-pressed="${stockFilter===k}">${l}</button>`).join('')}</div>`;
@@ -2588,6 +2588,43 @@ function vqBanner(){
 }
 /* called after an item or a delivery is saved */
 function vqAfter(){ if(!VQ||!VQ.q.length) return; VQ.q.shift(); vqSave(); setTimeout(vqNext,350); }
+/* ---------- quick questions: the app asks, one at a time, for what is missing ----------
+   a selling price, a stock count, a size or type (when a product has more than one kind), and what it cost to buy.
+   "Not now" hides a question for 3 days. */
+function qcList(){
+  const skip=S.qskip||{}, now=Date.now(), out=[];
+  for(const p of S.packs){
+    const it=item(p.itemId); if(!it||it.mode==='bulk') continue;
+    const add=(k,rank)=>{ const key=k+p.id; if(skip[key]&&now-skip[key]<2592e5) return; out.push({k,rank,p,it,key}); };
+    if(!(p.price>0)) add('price',0);
+    else if(p.nc) add('count',1);
+    else if(!p.label&&packsOf(it.id).length>1) add('size',2);
+    else if(p.stock>0&&!(lotsOf(p).some(l=>l.cost>0))) add('cost',3);
+    if(p.nc&&!(p.price>0)&&!out.some(q=>q.p===p&&q.k==='count')){ /* count is asked after the price */ }
+  }
+  return out.sort((a,b)=>a.rank-b.rank||itName(a.it).localeCompare(itName(b.it)));
+}
+function qcHTML(){
+  if(viewer()||!S.items.length) return '';
+  const l=qcList(); if(!l.length) return '';
+  const q=l[0], nm='<span style="font-weight:800">'+esc(fullName(q.it,q.p))+'</span>';
+  const ask={price:[`What is the selling price of ${nm}?`,'Ksh','number','Selling price'],count:[`How many ${nm} are on the shelf?`,'How many','number','How many'],size:[`<span style="font-weight:800">${esc(itName(q.it))}</span> comes in more than one kind. What size or type is this one?`,'e.g. 500 g or Large','text','Size or type'],cost:[`What did you pay for each ${nm}? This lets the app show your profit.`,'Ksh','number','Buying price, each']}[q.k];
+  return `<div class="banner" id="qc" style="display:block"><b>Quick question</b><small style="display:block;margin:2px 0 8px">A few seconds, and the app gets better for your shop.</small><p style="margin:0 0 8px">${ask[0]}</p>
+    <label class="fld"><span>${ask[3]}</span><input id="qc-v" type="${ask[2]}" ${ask[2]==='number'?'inputmode="decimal" min="0" step="any"':''} placeholder="${ask[1]}" autocomplete="off"></label>
+    <p class="err" id="qc-err" hidden></p>
+    <div class="stack"><button class="btn line" data-act="qc-skip" data-key="${q.key}">Not now</button><button class="btn primary" data-act="qc-save" data-id="${q.p.id}" data-k="${q.k}">Save</button></div></div>`;
+}
+function qcSave(a){
+  const p=pack(a.dataset.id), k=a.dataset.k, el=$('#qc-v'), err=$('#qc-err'); if(!p||!el) return;
+  const bad=m=>{err.textContent=m;err.hidden=false;};
+  if(k==='size'){ const v=el.value.trim(); if(!v) return bad('Write the size or type.'); const lab=tidyReady(v);
+    if(packsOf(p.itemId).some(x=>x!==p&&(x.label||'').toLowerCase()===lab.toLowerCase())) return bad(`${lab} is already listed for this product.`); p.label=lab; }
+  else { const v=toNum(el.value); if(!(v>=0)||el.value==='') return bad('Write a number.');
+    if(k==='price'){ if(!(v>0)) return bad('Write the selling price.'); p.price=v; if(p.lots){p.lots.forEach(l=>{if(!(l.price>0)) l.price=v;});} }
+    else if(k==='count'){ p.stock=Math.floor(v); delete p.nc; }
+    else if(k==='cost'){ if(!(v>0)) return bad('Write what you paid for one.'); p.cost=v; if(p.lots) p.lots.forEach(l=>{if(!(l.cost>0)) l.cost=v;}); } }
+  commit();
+}
 function vqHTML(){
   if(!VQ||!VQ.q.length||viewer()) return '';
   const left=VQ.q.length;
@@ -2726,6 +2763,8 @@ document.addEventListener('click',e=>{
       if(!d||!Array.isArray(d.items)){const er=b.querySelector('#st-err');er.textContent='That is not a Doppler Shop backup. Paste the whole text.';er.hidden=false;return;}
       arm(a,'rs','Tap again to replace everything',()=>{S=Object.assign(blank(),d);cart=[];closeSheet();commit();toast('Backup restored');}); break;}
     case 'st-clear': arm(a,'cl','Tap again: this deletes all products and sales',()=>{S=blank();cart=[];closeSheet();tab='sell';commit();toast('Everything deleted');}); break;
+    case 'qc-save': qcSave(a); break;
+    case 'qc-skip': S.qskip=Object.assign(S.qskip||{},{[a.dataset.key]:Date.now()}); commit(); break;
     case 'close': closeSheet(); break;
   }
 });
