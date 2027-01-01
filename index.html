@@ -510,7 +510,12 @@ details.fix summary{font-weight:800;min-height:40px;display:flex;align-items:cen
 .scanbtn svg{width:24px;height:24px}
 .bigcode{font-size:1.25rem;letter-spacing:.06em;font-weight:700}
 .scv{width:100%;aspect-ratio:4/3;background:#111;border-radius:14px;object-fit:cover;display:block}
-.scv-wrap{position:relative}.scv-wrap:after{content:"";position:absolute;left:12%;right:12%;top:46%;height:2px;background:rgba(255,80,80,.85);border-radius:2px}
+.scv-wrap{position:relative}
+#sc-flash{position:absolute;left:8px;right:8px;bottom:10px;padding:10px 12px;border-radius:14px;background:rgba(17,122,71,.95);color:#fff;font-weight:800;font-size:.95rem;line-height:1.25;opacity:0;transform:translateY(8px);transition:opacity .18s,transform .18s;pointer-events:none;z-index:2}
+#sc-flash.on{opacity:1;transform:none}#sc-flash.new{background:rgba(176,108,0,.96)}#sc-flash.bad{background:rgba(190,45,45,.96)}
+.ovbox{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;padding:4px 0 8px}
+.line .amt s{color:var(--muted);font-weight:600;font-size:.8em;display:block}
+.line .amt .linkbtn{display:block;margin-left:auto;color:var(--brand);font-size:.78rem}.scv-wrap:after{content:"";position:absolute;left:12%;right:12%;top:46%;height:2px;background:rgba(255,80,80,.85);border-radius:2px}
 #shopchip{background:var(--surface);color:var(--ink);border:0;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:var(--lift);min-height:32px}
 
 /* ---------- laptop and desktop: a side menu, a wider page, windows in the middle ---------- */
@@ -572,7 +577,7 @@ const barSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const codesOf=()=>S.codes||(S.codes={});
 const normCode=c=>{c=String(c||'').replace(/\D/g,''); return c.length===12?'0'+c:c;};
 const codeOk=c=>{ if(!/^\d+$/.test(c)||![8,12,13,14].includes(c.length)) return true; const d=c.split('').map(Number), chk=d.pop(); let sum=0; for(let i=d.length-1,w=3;i>=0;i--,w=4-w) sum+=d[i]*w; return (10-sum%10)%10===chk; };
-let SC=null;
+let SC=null, AC=null;
 
 
 /* Units a bulk product can be measured in. Anything else is typed under "Other". */
@@ -840,7 +845,7 @@ function balances(){
 function render(){
   ensureNos();
   $('#offline').hidden=navigator.onLine;
-  { const c=$('#shopchip'); if(c){ const many=isOwner()&&(acct.shops||[]).length>1; c.hidden=!many; if(many) c.textContent=acct.name||S.shop||'Shops'; } }
+  { const c=$('#shopchip'); if(c){ const many=!!acct.token&&!viewer()&&(acct.shops||[]).length>1; c.hidden=!many; if(many) c.textContent=acct.name||S.shop||'Shops'; } }
   document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');});
   $('#view').innerHTML=tab==='sell'?vSell():tab==='stock'?vStock():tab==='deni'?vDeni():vReport();
   if(tab==='sell'){const f=$('#find'); if(f) f.addEventListener('input',()=>{findQ=f.value;showN=PAGE;drawTiles();}); drawTiles();}
@@ -914,7 +919,7 @@ function cartAdd(pid,d){
   }
   const i=cart.findIndex(c=>c.k==='pack'&&c.packId===pid);
   if(i<0){ if(d>0) cart.push({k:'pack',packId:pid,qty:d}); }
-  else { cart[i].qty+=d; if(cart[i].qty<=0) cart.splice(i,1); }
+  else { delete cart[i].ov; cart[i].qty+=d; if(cart[i].qty<=0) cart.splice(i,1); }
   buzz();
 }
 function vSell(){
@@ -1077,7 +1082,14 @@ function lowList(){
 }
 
 /* ---------- cart ---------- */
-const cartTotal=()=>cart.reduce((a,c)=>a+(c.k==='pack'?(pack(c.packId)?priceOf(pack(c.packId),c.qty):0):c.amount),0);
+let ovEdit=-1;
+const lineOrig=c=>c.k==='pack'?(pack(c.packId)?priceOf(pack(c.packId),c.qty):0):c.amount;
+const lineAmt=c=>c.ov>=0?c.ov:lineOrig(c);
+const cartTotal=()=>cart.reduce((a,c)=>a+lineAmt(c),0);
+/* a price that was talked down: the line shows the new amount, the shelf price stays what it was */
+function amtHTML(c,i){ const o=lineOrig(c), ch=c.ov>=0&&c.ov!==o;
+  return `<span class="amt">${ch?`<s>${ksh(o)}</s>`:''}${ksh(lineAmt(c))}<button type="button" class="linkbtn" data-act="ov-open" data-i="${i}">${ch?'Change again':'Change price'}</button></span>`; }
+const ovBox=(c,i)=>ovEdit===i?`<div class="ovbox"><label class="fld"><span>Amount to charge for this line (was ${ksh(lineOrig(c))})</span><input id="ov-in" type="number" inputmode="decimal" min="0" step="any" value="${c.ov>=0?c.ov:lineOrig(c)}"></label><button class="btn primary" data-act="ov-save" data-i="${i}">OK</button></div>`:'';
 function cartBar(){
   saveCart();
   const n=cart.reduce((a,c)=>a+(c.k==='pack'?c.qty:1),0);
@@ -1093,9 +1105,9 @@ function cartBar(){
 function cartHTML(){
   const lines=cart.map((c,i)=>{
     if(c.k==='pack'){const p=pack(c.packId),it=p&&item(p.itemId); if(!it) return '';
-      return `<div class="line"><div><b>${esc(fullName(it,p))}</b><small>${eachText(p,c.qty)}</small><button class="linkbtn" data-act="del" data-i="${i}">Remove</button></div><div class="step"><button data-act="dec" data-i="${i}" aria-label="One less">−</button><span>${c.qty}</span><button data-act="inc" data-i="${i}" aria-label="One more">+</button></div><span class="amt">${ksh(priceOf(p,c.qty))}</span></div>`;}
+      return `<div class="line"><div><b>${esc(fullName(it,p))}</b><small>${eachText(p,c.qty)}</small><button class="linkbtn" data-act="del" data-i="${i}">Remove</button></div><div class="step"><button data-act="dec" data-i="${i}" aria-label="One less">−</button><span>${c.qty}</span><button data-act="inc" data-i="${i}" aria-label="One more">+</button></div>${amtHTML(c,i)}</div>${ovBox(c,i)}`;}
     const it=item(c.itemId);
-    return `<div class="line"><div><b>${esc(it?.name||'')}, loose</b><small>About ${qty(c.units,it?.unit)}</small></div><div class="step"><button data-act="del" data-i="${i}" aria-label="Remove">×</button></div><span class="amt">${ksh(c.amount)}</span></div>`;
+    return `<div class="line"><div><b>${esc(it?.name||'')}, loose</b><small>About ${qty(c.units,it?.unit)}</small></div><div class="step"><button data-act="del" data-i="${i}" aria-label="Remove">×</button></div>${amtHTML(c,i)}</div>${ovBox(c,i)}`;
   }).join('');
   return `<div>${lines}</div><div class="total"><span>Total</span><b>${ksh(cartTotal())}</b></div>
     <p class="hint" style="font-weight:700;font-size:.85rem;margin-bottom:-6px">How did they pay?</p>
@@ -1107,13 +1119,13 @@ function cartHTML(){
     </div>
     <button class="btn line wide" data-act="clear">Empty this sale</button>`;
 }
-function openCart(){openSheet('cart','This sale',cartHTML(),b=>suggest(b.querySelector('#deni-name'),customers));}
+function openCart(){ovEdit=-1; openSheet('cart','This sale',cartHTML(),b=>suggest(b.querySelector('#deni-name'),customers));}
 function refreshCart(){if(!cart.length){closeSheet();render();return;} const b=sheetBody(); if(b&&sheetKind==='cart'){b.innerHTML=cartHTML(); suggest(b.querySelector('#deni-name'),customers);} render();}
 function applySale(s,sign){s.lines.forEach(l=>{if(l.k==='pack'){const p=pack(l.packId); if(p){ if(sign<0) useLots(p,l.qty); else putBack(p,l.qty); }}else{const it=item(l.itemId); if(it)it.bulk=r3(it.bulk+sign*l.units);}});}
 function sell(pay,customer){
   const lines=cart.map(c=>{
-    if(c.k==='pack'){const p=pack(c.packId),it=item(p.itemId);return {k:'pack',packId:p.id,itemId:it.id,name:fullName(it,p),qty:c.qty,units:r3(p.size*c.qty),price:priceOf(p,c.qty),cost:costOf(p,c.qty),est:takeLots(p,c.qty).some(x=>x.e)||undefined};}
-    const it=item(c.itemId);return {k:'loose',itemId:it.id,name:it.name+' (loose)',qty:1,units:c.units,price:c.amount,cost:(it.cost||0)*c.units};
+    if(c.k==='pack'){const p=pack(c.packId),it=item(p.itemId);return {k:'pack',packId:p.id,itemId:it.id,name:fullName(it,p),qty:c.qty,units:r3(p.size*c.qty),price:lineAmt(c),orig:c.ov>=0&&c.ov!==priceOf(p,c.qty)?priceOf(p,c.qty):undefined,cost:costOf(p,c.qty),est:takeLots(p,c.qty).some(x=>x.e)||undefined};}
+    const it=item(c.itemId);return {k:'loose',itemId:it.id,name:it.name+' (loose)',qty:1,units:c.units,price:lineAmt(c),orig:c.ov>=0&&c.ov!==c.amount?c.amount:undefined,cost:(it.cost||0)*c.units};
   });
   const s={id:uid(),ts:Date.now(),lines,total:lines.reduce((a,l)=>a+l.price,0),cost:lines.reduce((a,l)=>a+l.cost,0),pay,customer:customer||'',no:newNo(Date.now())};
   applySale(s,-1); S.sales.push(s); cart=[]; findQ=''; lastSale=s.id; closeSheet(); commit();
@@ -2066,7 +2078,7 @@ function openDebtEntry(k,id){
   } else {
     const x=S.sales.find(z=>z.id===id); if(!x) return;
     openSheet('dentry','Debt from a sale',`
-      <div class="panel">${x.lines.map(l=>`<div class="kv"><span>${l.qty>1?l.qty+' × ':''}${esc(l.name)}</span><span>${ksh(l.price)}</span></div>`).join('')}<div class="kv"><span><b>Total</b> · ${day(x.ts)}</span><span>${ksh(x.total)}</span></div></div>
+      <div class="panel">${x.lines.map(l=>`<div class="kv"><span>${l.qty>1?l.qty+' × ':''}${esc(l.name)}${l.orig!=null?`<small style="display:block;color:var(--muted);font-weight:600">Agreed price. Shelf price was ${ksh(l.orig)}</small>`:''}</span><span>${ksh(l.price)}</span></div>`).join('')}<div class="kv"><span><b>Total</b> · ${day(x.ts)}</span><span>${ksh(x.total)}</span></div></div>
       <label class="fld"><span>Who owes you?</span><input id="de-name" value="${esc(x.customer)}" autocomplete="off"></label>
       <p class="err" id="de-err" hidden></p>
       <button class="btn primary wide" data-act="de-save" data-k="sale" data-id="${id}">Save name</button>
@@ -2408,7 +2420,7 @@ function acctBoxHTML(){
   const ph=String(acct.phone||''), phs=/^254\d{9}$/.test(ph)?('0'+ph.slice(3)).replace(/^(\d{4})(\d{3})(\d{3})$/,'$1 $2 $3'):ph;
   const drv=d.connected?info('☁️','Google Drive backup',acct.bkErr?esc(acct.bkErr):acct.bkAt?'Last backup '+day(acct.bkAt)+' at '+hhmm(acct.bkAt)+(d.email?' · '+esc(d.email):''):'Connected. Not backed up yet.',!!acct.bkErr):row('☁️','Connect Google Drive','Keeps a copy in your own Drive','drive-connect');
   const own=acct.role!=='seller', many=(acct.shops||[]).length>1;
-  const shopsRows=own?(many?row('🏬','Your shops',esc((acct.shops||[]).map(x=>x.name).join(', ')),'shops-open'):'')+row('➕','Add another shop','Same phone number and PIN. Its own free month.','shop-add')+row('🧑‍💼','PIN for the person who sells','Opens only this shop. Cannot add shops or change Drive.','seller-pin')+(many?row('🗑️','Delete this shop','Removes it from your account','shop-del-open'):'')+row('🎁','Transfer this shop','Give it to another owner and phone number','xfer-open')+row('📥','Receive a shop','Type a transfer code','xfer-recv'):info('🧑‍💼','Signed in to sell','You see only this shop');
+  const shopsRows=(own?(many?row('🏬','Your shops',esc((acct.shops||[]).map(x=>x.name).join(', ')),'shops-open'):'')+row('➕','Add another shop','Same phone number and PIN. Its own free month.','shop-add')+row('🧑‍💼','PIN for the person who sells','Opens only this shop. Cannot add shops or change Drive.','seller-pin')+(many?row('🗑️','Delete this shop','Removes it from your account','shop-del-open'):'')+row('🎁','Transfer this shop','Give it to another owner and phone number','xfer-open')+row('📥','Receive a shop','Type a transfer code','xfer-recv'):info('🧑‍💼','Signed in to sell','You see only this shop'))+row('🔑','Sign in to another shop','Use its phone number and PIN','login-more');
   return `<div class="set-grp">${info('🏪',esc(acct.name||S.shop||'Your shop'),esc(phs)+' · '+acctLine())}${acct.status!=='paid'?row('💳','How to pay','','paywall'):''}${own?drv:(d.connected?drv:'')}</div>
     <div class="set-grp">${shopsRows}</div>
     ${d.connected&&own?`<div class="btns"><button class="btn primary" data-act="drive-backup">Back up now</button><button class="btn soft" data-act="drive-restore">Restore from Drive</button></div>`:''}`;
@@ -2420,18 +2432,41 @@ function acctBoxHTML(){
 const stashKey=id=>KEY+'.'+id;
 const isOwner=()=>!!acct.token&&acct.role!=='seller'&&acct.role!=='viewer';
 function shopList(){ const l=(acct.shops||[]).slice(); if(!l.length&&acct.id) l.push({id:acct.id,name:acct.name||S.shop||'Your shop',token:acct.token}); return l; }
+function openLoginMore(){
+  openSheet('acct','Sign in to another shop',`<p class="hint">Use the phone number that shop was started with and its 6-digit PIN. The shop is added to this phone next to the ones you already have. You can switch between them from the shop name at the top.</p>
+    <label class="fld"><span>Phone number</span><input id="ac-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0712 345 678"></label>
+    <label class="fld"><span>Shop PIN</span><input id="ac-pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 digits"></label>
+    <p class="err" id="ac-err" hidden></p>
+    <button class="btn primary wide" data-act="acct-login-add">Sign in</button>`);
+}
+async function doLoginAdd(){
+  const b=sheetBody(), err=b.querySelector('#ac-err'), fail=m=>{err.textContent=m;err.hidden=false;};
+  const phone=b.querySelector('#ac-phone').value.trim(), pin=b.querySelector('#ac-pin').value.trim();
+  if(phone.replace(/\D/g,'').length<9) return fail('Write the phone number.'); if(!/^\d{6}$/.test(pin)) return fail('The PIN has 6 digits.'); if(!navigator.onLine) return fail('This needs internet.');
+  try{
+    const j=await api('/api/login',{method:'POST',json:{phone,pin}});
+    if(!j.ok) return fail(j.error==='wrong-pin'?'That PIN is not right.':j.error==='no-shop'?'No shop has that phone number.':j.error==='locked'?'Too many wrong PINs. Try again in an hour, or ask for a new PIN.':'Could not open the shop. Try again.');
+    const role=j.role==='seller'?'seller':'', list=(j.shops&&j.shops.length?j.shops:[{id:j.id,name:j.name,token:j.token}]).map(x=>role?Object.assign({},x,{role}):x);
+    const have=shopList(), fresh=list.filter(x=>!have.some(h=>h.id===x.id));
+    list.forEach(x=>{ const i=have.findIndex(h=>h.id===x.id); if(i>=0) have[i]=Object.assign({},have[i],x); });
+    if(!fresh.length){ acct.shops=have; saveAcct(); closeSheet(); return toast('That shop is already on this phone.'); }
+    acct.shops=have.concat(fresh); saveAcct(); switchShop(fresh[0].id);
+  }catch(e){ fail('Could not reach the server. Check the internet and try again.'); }
+}
 function openShops(){
   const l=shopList();
   openSheet('shops','Your shops',`<div class="set-grp">${l.map(x=>`<button class="setrow" data-act="shop-switch" data-id="${esc(x.id)}"><span class="si-ic" aria-hidden="true">🏪</span><span><b>${esc(x.name)}</b>${x.id===acct.id?'<small>Open now</small>':''}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>
-    <button class="btn line wide" data-act="shop-add">+ Add another shop</button>`);
+    <button class="btn line wide" data-act="shop-add">+ Add another shop</button>
+    <button class="btn line wide" data-act="login-more">Sign in to another shop</button>`);
 }
 function switchShop(id){
-  const t=shopList().find(x=>x.id===id); if(!t) return; if(id===acct.id){ closeSheet(); return; }
+  let l=shopList(); const t=l.find(x=>x.id===id); if(!t) return; if(id===acct.id){ closeSheet(); return; }
+  { const ci=l.findIndex(x=>x.id===acct.id); if(ci>=0&&acct.role&&acct.role!=='viewer') l[ci]=Object.assign({},l[ci],{role:acct.role}); }
   save(); try{ if(acct.id) localStorage.setItem(stashKey(acct.id),localStorage.getItem(KEY)||''); }catch(e){}
   let raw=null; try{ raw=localStorage.getItem(stashKey(id)); }catch(e){}
   let d=null; try{ d=raw?JSON.parse(raw):null; }catch(e){}
   S=Object.assign(blank(),d&&Array.isArray(d.items)?d:{shop:t.name});
-  acct.shops=shopList(); acct.id=id; acct.token=t.token; acct.name=t.name; acct.drive=null; acct.status=''; acct.bkAt=null; acct.bkErr='';
+  acct.shops=l; acct.role=t.role||''; acct.id=id; acct.token=t.token; acct.name=t.name; acct.drive=null; acct.status=''; acct.bkAt=null; acct.bkErr='';
   cart=[]; VQ=null; try{ vqSave(); }catch(e){} save(); saveAcct(); closeSheet(); tab='sell'; render();
   toast('Now in '+t.name);
   refreshStatus().then(()=>{ if(!S.items.length&&acct.drive&&acct.drive.connected&&sheetKind==='') openSheet('acct','Bring this shop\'s records?',`<p><b>${esc(t.name)}</b> has no records on this phone yet. Its Google Drive backup can be brought here.</p><button class="btn primary wide" data-act="drive-restore-now">Bring the records</button><button class="btn line wide" data-act="close">Start empty</button>`); });
@@ -2595,21 +2630,31 @@ function openBackupText(){
    The phone camera reads the code (Chrome on Android has this built in). A barcode the shop has never seen is asked about once.
    Modes: sell (puts the item in the cart), receive (opens the delivery for it, boxes multiply), link (only teaches the app the codes). */
 const canScan=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&('BarcodeDetector' in window));
+/* a short beep (and a buzz) the moment a scan is accepted: high = done, two low = new barcode, low = not done */
+function beepInit(){ try{ const A=window.AudioContext||window.webkitAudioContext; if(!A) return; AC=AC||new A(); if(AC.state==='suspended') AC.resume(); }catch(e){} }
+function beep(kind){
+  try{ beepInit(); if(AC){ const t=AC.currentTime, tones=kind==='new'?[[700,0,.11],[520,.14,.14]]:kind==='bad'?[[200,0,.28]]:[[1500,0,.12]];
+    tones.forEach(([f,d,l])=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type='square'; o.frequency.value=f; g.gain.setValueAtTime(.0001,t+d); g.gain.exponentialRampToValueAtTime(.3,t+d+.01); g.gain.exponentialRampToValueAtTime(.0001,t+d+l); o.connect(g); g.connect(AC.destination); o.start(t+d); o.stop(t+d+l+.03); }); } }catch(e){}
+  try{ navigator.vibrate&&navigator.vibrate(kind==='ok'?45:[45,70,45]); }catch(e){}
+}
+function scanFlash(html,kind){ const f=$('#sc-flash'); if(!f) return; f.className='on '+(kind||''); f.innerHTML=html; if(SC){ clearTimeout(SC.flT); SC.flT=setTimeout(()=>{ const g=$('#sc-flash'); if(g) g.classList.remove('on'); },1900); } }
 function scanStop(){ if(!SC) return; clearInterval(SC.timer); if(SC.stream) SC.stream.getTracks().forEach(t=>t.stop()); SC=null; }
 function openScan(mode,target){
   if(viewer()) return toast('You are only watching this shop, so you cannot change anything.');
-  const m=target?'link':(mode||'sell'), tp=target&&pack(target), ti=tp&&item(tp.itemId);
+  beepInit(); const m=target?'link':(mode||'sell'), tp=target&&pack(target), ti=tp&&item(tp.itemId);
   openSheet('scan',ti?'Barcode for '+fullName(ti,tp):'Scan a barcode',`
     ${ti?'':`<div class="seg" role="group" aria-label="What are you scanning for">${[['sell','Sell'],['receive','Receive'],['link','Link codes']].map(([k,l])=>`<button type="button" data-act="sc-mode" data-m="${k}" aria-pressed="${k===m}">${l}</button>`).join('')}</div>`}
     <p class="hint sm" id="sc-help" style="margin:0"></p>
-    <div class="scv-wrap" id="sc-cam" hidden><video class="scv" id="sc-v" playsinline muted data-act="sc-focus"></video></div>
+    <div class="scv-wrap" id="sc-cam" hidden><video class="scv" id="sc-v" playsinline muted data-act="sc-focus"></video><div id="sc-flash" aria-live="polite"></div></div>
     <div class="btns" id="sc-tools" hidden><button class="btn primary" data-act="sc-photo">Take a photo</button><button class="btn soft" data-act="sc-torch" id="sc-torch" hidden>Light</button></div>
     <p class="calc" id="sc-msg"></p>
     <div id="sc-res" class="sb"></div>
+    <div id="sc-log"></div>
+    <button class="btn primary wide" data-act="sc-done" id="sc-done">${m==='sell'?'Done · see this sale':'Done'}</button>
     <label class="fld"><span>Or type the number under the barcode</span><input id="sc-code" class="bigcode" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="e.g. 6161100560012"></label>
     <button class="btn line wide" data-act="sc-type">Use this number</button>`,b=>scanStart(b,m,target));
 }
-const SC_HELP={target:'Scan the barcode on this product, or take a photo of it.',sell:'Each scan puts one in the cart.',receive:'Scan a box or an item to record that it came in.',link:'Scan each product once so the app learns its barcode. Nothing is sold or added.'};
+const SC_HELP={target:'Scan the barcode on this product, or take a photo of it.',sell:'Each scan puts one in the sale. You hear a beep. Keep scanning, then tap Done.',receive:'Each scan adds one to your stock and beeps. A box asks how many boxes.',link:'Scan each product once so the app learns its barcode. Nothing is sold or added.'};
 async function scanStart(b,mode,target){
   SC={mode,target:target||'',last:'',lastTs:0,pending:null}; b.querySelector('#sc-help').textContent=target?SC_HELP.target:SC_HELP[mode];
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){ b.querySelector('#sc-msg').textContent='The camera is not available here. Type the number under the barcode instead.'; return; }
@@ -2624,7 +2669,7 @@ async function scanStart(b,mode,target){
     const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code']}); SC.busy=false;
     b.querySelector('#sc-msg').textContent='Point the camera at the barcode. If it will not read, tap Take a photo.';
     SC.timer=setInterval(async()=>{ if(!SC||SC.busy||SC.pending) return; SC.busy=true;
-      try{ const r=await det.detect(v); if(r&&r[0]&&SC) scanGot(r[0].rawValue); }catch(e){} if(SC) SC.busy=false; },280);
+      try{ const r=await det.detect(v), c=r&&r[0]&&normCode(r[0].rawValue); if(c&&SC){ const gap=Date.now()-(SC.seenAt||0); SC.seenAt=Date.now(); if(!(c===SC.last&&gap<800)) scanGot(c); } }catch(e){} if(SC) SC.busy=false; },280);
   }catch(e){ const m=b.querySelector('#sc-msg'); if(m) m.textContent='The camera could not open. Allow the camera for this site, or type the number under the barcode.'; }
 }
 /* tap the picture to focus again; the Light button turns the torch on or off */
@@ -2656,20 +2701,36 @@ async function scanPhoto(){
 }
 function scanGot(raw){
   const code=normCode(raw); if(!code||!SC) return; const now=Date.now();
-  if(code===SC.last&&now-SC.lastTs<2200) return; SC.last=code; SC.lastTs=now;
+  if(code===SC.last&&now-SC.lastTs<600) return; SC.last=code; SC.lastTs=now;
   const e=codesOf()[code], p=e&&pack(e.p), it=p&&item(p.itemId), msg=$('#sc-msg'), res=$('#sc-res');
   if(res) res.innerHTML='';
-  if(SC.target){ scanTarget(code,e&&it?{p,it,e}:null); return; }
-  if(!e||!it){ scanAsk(code); return; }
-  if(SC.mode==='link'){ if(msg) msg.innerHTML=`<b>${esc(fullName(it,p))}</b> is already linked${e.n>1?' (a box of '+e.n+')':''}. Scan the next one.`; return; }
+  if(SC.target){ beep('ok'); scanTarget(code,e&&it?{p,it,e}:null); return; }
+  if(!e||!it){ beep('new'); scanAsk(code); return; }
+  const nm=fullName(it,p);
+  if(SC.mode==='link'){ beep('ok'); if(msg) msg.innerHTML=`<b>${esc(nm)}</b> is already linked${e.n>1?' (a box of '+e.n+')':''}. Scan the next one.`; scanFlash('Already linked: '+esc(nm)); return; }
   if(SC.mode==='sell'){
-    if(e.n>1){ if(msg) msg.innerHTML=`That is a box of ${e.n}. Boxes are for Receive. Scan one item to sell it.`; return; }
-    if(cartAdd(p.id,1)!==false){ if(msg) msg.innerHTML=`Added <b>${esc(fullName(it,p))}</b> · ${ksh(p.price)}`; cartBar(); }
+    if(e.n>1){ beep('bad'); if(msg) msg.innerHTML=`That is a box of ${e.n}. Boxes are for Receive. Scan one item to sell it.`; scanFlash('That is a box. Scan one item.','bad'); return; }
+    if(cartAdd(p.id,1)!==false){ beep('ok'); const n=cartQty(p.id); if(msg) msg.innerHTML=`Added <b>${esc(nm)}</b> · ${ksh(p.price)}`; scanFlash(`✓ Added ${esc(nm)} · ${ksh(p.price)}${n>1?' · '+n+' of these':''}`); cartBar(); }
+    else { beep('bad'); scanFlash(esc(nm)+' is out of stock','bad'); }
     return;
   }
-  /* receive */
-  if(e.n>1){ SC.pending=code; res.innerHTML=`<p class="calc"><b>${esc(fullName(it,p))}</b> · a box of ${e.n}</p><label class="fld"><span>How many boxes came?</span><input id="sc-boxes" type="number" inputmode="numeric" min="1" step="1" value="1"></label><button class="btn primary wide" data-act="sc-recv" data-code="${code}">Next</button>`; }
-  else scanReceive(p,1);
+  /* receive: each scan adds to stock at once and beeps, so the same item is never added twice by mistake */
+  if(it.mode==='bulk'){ beep('ok'); scanReceive(p,1); return; }
+  if(e.n>1){ beep('ok'); SC.pending=code; res.innerHTML=`<p class="calc"><b>${esc(nm)}</b> · a box of ${e.n}</p><label class="fld"><span>How many boxes came?</span><input id="sc-boxes" type="number" inputmode="numeric" min="1" step="1" value="1"></label><p class="calc" id="sc-btot">= ${e.n} items</p><button class="btn primary wide" data-act="sc-recv" data-code="${code}">Add to stock</button><button class="btn line wide" data-act="sc-skip">Not now</button>`;
+    const bi=res.querySelector('#sc-boxes'); bi.addEventListener('input',()=>{ res.querySelector('#sc-btot').textContent='= '+(Math.max(0,Math.floor(toNum(bi.value)||0))*e.n)+' items'; }); return; }
+  scanAdd(p,1);
+}
+/* put stock on the shelf from the scanner; one delivery line per product for this visit */
+function scanAdd(p,n){
+  const it=item(p.itemId); if(!(n>0)||!it||!SC) return;
+  addLot(p,n,p.price,0); SC.rcv=SC.rcv||{}; let d=SC.rcv[p.id];
+  if(d&&S.deliveries.includes(d)) d.qty+=n; else { d={id:uid(),ts:Date.now(),itemId:it.id,packId:p.id,qty:n,paid:0}; S.deliveries.push(d); SC.rcv[p.id]=d; }
+  commit(); beep('ok'); const nm=fullName(it,p), msg=$('#sc-msg'); if(msg) msg.innerHTML=`Added <b>${n}</b> × <b>${esc(nm)}</b> to stock`; scanFlash(`✓ +${n} ${esc(nm)} · ${d.qty} added now`); scanLog();
+}
+function takeBack(p,n){ if(p.lots){ let left=n; for(let i=p.lots.length-1;i>=0&&left>0;i--){ const k=Math.min(left,p.lots[i].n); p.lots[i].n-=k; left-=k; } tidyLots(p); } p.stock-=n; }
+function scanLog(){
+  const box=$('#sc-log'); if(!box||!SC) return; const rows=Object.entries(SC.rcv||{}).filter(([id,d])=>d.qty>0&&pack(id));
+  box.innerHTML=rows.length?`<p class="hint" style="font-weight:700;margin:6px 0 4px">Added to stock just now</p><div class="panel">${rows.map(([id,d])=>`<div class="kv"><span>${esc(fullName(item(d.itemId),pack(id)))}</span><span><b>${d.qty}</b> <button type="button" class="btn soft" style="min-height:32px;padding:0 10px" data-act="sc-minus" data-p="${id}" aria-label="Take one off">−1</button></span></div>`).join('')}</div>`:'';
 }
 /* linking a barcode straight to one size from the product's own page: nothing is received or sold */
 function scanTarget(code,old){
@@ -2691,36 +2752,58 @@ function scanTargetSave(code){
 }
 function scanReceive(p,n){ const it=item(p.itemId); scanStop(); closeSheet(); openDelivery(it.id);
   const row=sheet&&sheet.querySelector(`.dl-row[data-pid="${p.id}"] .dl-n`); if(row){ row.value=n; row.dispatchEvent(new Event('input',{bubbles:true})); } }
-/* a barcode the shop has not seen: which product is it, and is it one item or a box? */
+/* a barcode the shop has not seen: which product is it (or a new product), one item or a box, and how many came */
 function scanAsk(code){
-  SC.pending=code; const res=$('#sc-res'), msg=$('#sc-msg'); if(msg) msg.innerHTML=`New barcode <b>${esc(code)}</b>. Tell the app what it is, once.`;
+  SC.pending=code; const res=$('#sc-res'), msg=$('#sc-msg'); if(msg) msg.innerHTML=`New barcode <b>${esc(code)}</b>. It is not in your shop yet.`; scanFlash('New barcode. Tell the app what it is.','new');
   res.innerHTML=`<div class="chips" role="radiogroup" aria-label="What is it"><label class="chip"><input type="radio" name="sc-kind" value="one" checked>One item</label><label class="chip"><input type="radio" name="sc-kind" value="box">A box</label></div>
-    <label class="fld" id="sc-nf" hidden><span>How many items are inside the box?</span><input id="sc-n" type="number" inputmode="numeric" min="2" step="1" placeholder="e.g. 12"></label>
     <label class="fld"><span>Which product?</span><input id="sc-prod" autocomplete="off" placeholder="Start typing, e.g. su…"></label>
-    <div id="sc-sizes" class="chips"></div><p class="err" id="sc-err" hidden></p>
+    <div id="sc-sizes" class="chips"></div>
+    <div id="sc-newp" hidden><p class="calc" style="margin:0 0 6px">Not in your shop yet. It will be added as a new product.</p>
+      <label class="fld"><span>Selling price, each</span><input id="sc-price" type="number" inputmode="decimal" min="0" step="any" placeholder="Ksh"></label>
+      <label class="fld"><span>Size (optional)</span><input id="sc-size" autocomplete="off" placeholder="e.g. 500 ml, or leave empty"></label></div>
+    <div id="sc-stock">
+      <label class="fld" id="sc-nf" hidden><span>How many items are inside one box?</span><input id="sc-n" type="number" inputmode="numeric" min="2" step="1" placeholder="e.g. 12"></label>
+      <label class="fld"><span id="sc-ql">How many came in? (empty = only save the barcode)</span><input id="sc-q" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 6"></label>
+      <p class="calc" id="sc-tot" hidden></p></div>
+    <p class="err" id="sc-err" hidden></p>
     <button class="btn primary wide" data-act="sc-save" data-code="${code}">Save barcode</button>
     <button class="btn line wide" data-act="sc-skip">Not now</button>`;
-  const pr=res.querySelector('#sc-prod'); suggest(pr,allNames,()=>scanSizes());
-  pr.addEventListener('input',scanSizes);
-  res.querySelectorAll('[name="sc-kind"]').forEach(r=>r.addEventListener('change',()=>{ res.querySelector('#sc-nf').hidden=res.querySelector('[name="sc-kind"]:checked').value!=='box'; }));
-  scanSizes();
+  const pr=res.querySelector('#sc-prod'); suggest(pr,allNames,()=>scanSizes()); pr.addEventListener('input',scanSizes);
+  res.querySelectorAll('[name="sc-kind"]').forEach(r=>r.addEventListener('change',scanSizes));
+  res.querySelector('#sc-n').addEventListener('input',scanSizes); res.querySelector('#sc-q').addEventListener('input',scanSizes);
+  scanSizes(); setTimeout(()=>{ try{ res.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} },60);
 }
 function scanSizes(){
-  const res=$('#sc-res'); if(!res) return; const it=byName(res.querySelector('#sc-prod').value), box=res.querySelector('#sc-sizes'); if(!it){ box.innerHTML=''; return; }
-  const ps=packsOf(it.id).filter(p=>it.mode!=='bulk'||p.size>0); const keep=(res.querySelector('[name="sc-pack"]:checked')||{}).value;
-  box.innerHTML=ps.map((p,i)=>`<label class="chip"><input type="radio" name="sc-pack" value="${p.id}" ${(keep?keep===p.id:ps.length===1)?'checked':''}>${esc(plab(p))} · ${ksh(p.price)}</label>`).join('');
+  const res=$('#sc-res'); if(!res||!res.querySelector('#sc-prod')) return; const val=res.querySelector('#sc-prod').value, it=byName(val), box=res.querySelector('#sc-sizes');
+  const kind=res.querySelector('[name="sc-kind"]:checked').value, isBox=kind==='box';
+  res.querySelector('#sc-nf').hidden=!isBox;
+  res.querySelector('#sc-newp').hidden=!!it||val.trim().length<2;
+  res.querySelector('#sc-stock').hidden=!!(it&&it.mode==='bulk');
+  res.querySelector('#sc-ql').textContent=isBox?'How many boxes came? (empty = only save the barcode)':'How many came in? (empty = only save the barcode)';
+  const ps=it?packsOf(it.id).filter(p=>it.mode!=='bulk'||p.size>0):[]; const keep=(res.querySelector('[name="sc-pack"]:checked')||{}).value;
+  box.innerHTML=ps.map(p=>`<label class="chip"><input type="radio" name="sc-pack" value="${p.id}" ${(keep?keep===p.id:ps.length===1)?'checked':''}>${esc(plab(p))} · ${ksh(p.price)}</label>`).join('');
+  const n=Math.floor(toNum(res.querySelector('#sc-n').value)||0), q=Math.floor(toNum(res.querySelector('#sc-q').value)||0), t=res.querySelector('#sc-tot');
+  t.hidden=!(isBox&&q>0&&n>=2); if(!t.hidden) t.textContent=`${q} ${q===1?'box':'boxes'} × ${n} = ${q*n} items will be added`;
 }
 function scanSave(code){
   const res=$('#sc-res'), err=res.querySelector('#sc-err'), bad=m=>{err.textContent=m;err.hidden=false;};
-  const kind=res.querySelector('[name="sc-kind"]:checked').value, n=kind==='box'?Math.floor(toNum(res.querySelector('#sc-n').value)):1, pid=(res.querySelector('[name="sc-pack"]:checked')||{}).value;
-  if(!byName(res.querySelector('#sc-prod').value)) return bad('Pick the product from the list. If it is new, add it first with New product.');
-  if(!pid) return bad('Pick the size.');
-  if(kind==='box'&&!(n>=2)) return bad('Write how many items are inside the box.');
-  codesOf()[code]={p:pid,n}; commit(); const mode=SC&&SC.mode; SC&&(SC.pending=null);
-  const p=pack(pid), it=item(p.itemId);
-  toast(kind==='box'?`Saved: a box of ${n} ${itName(it)}`:`Saved: ${fullName(it,p)}`);
-  const msg=$('#sc-msg'); if(msg) msg.innerHTML=`Saved. <b>${esc(fullName(it,p))}</b>${kind==='box'?' · box of '+n:''}`; res.innerHTML='';
-  if(SC) { SC.last=''; SC.lastTs=0; if(mode==='sell'&&kind==='one') scanGot(code); }
+  const kind=res.querySelector('[name="sc-kind"]:checked').value, n=kind==='box'?Math.floor(toNum(res.querySelector('#sc-n').value)):1;
+  const nameVal=res.querySelector('#sc-prod').value.trim(); if(!nameVal) return bad('Write the product name.');
+  if(kind==='box'&&!(n>=2)) return bad('Write how many items are inside one box.');
+  let it=byName(nameVal), pid=(res.querySelector('[name="sc-pack"]:checked')||{}).value;
+  const q=Math.floor(toNum(res.querySelector('#sc-q').value)||0), count=it&&it.mode==='bulk'?0:(kind==='box'?q*n:q);
+  if(it){ if(!pid) return bad('Pick the size.'); }
+  else {
+    const price=toNum(res.querySelector('#sc-price').value); if(!(price>0)) return bad('Write the selling price of this new product.');
+    const label=tidySize(res.querySelector('#sc-size').value,'ready','pc');
+    it={id:uid(),name:nameVal.replace(/^./,c=>c.toUpperCase()),mode:'ready',unit:'pc',bulk:0,cost:0,added:Date.now()}; const np={id:uid(),itemId:it.id,label:label||'',size:1,price,stock:0,cost:0};
+    S.items.push(it); S.packs.push(np); pid=np.id;
+  }
+  const p=pack(pid); codesOf()[code]={p:pid,n}; const mode=SC&&SC.mode; if(SC) SC.pending=null;
+  const msg=$('#sc-msg'); res.innerHTML='';
+  if(count>0){ scanAdd(p,count); if(msg) msg.innerHTML=`Saved. Added <b>${count}</b> × <b>${esc(fullName(it,p))}</b> to stock${kind==='box'?' ('+q+' × box of '+n+')':''}`; }
+  else { commit(); beep('ok'); if(msg) msg.innerHTML=`Saved. <b>${esc(fullName(it,p))}</b>${kind==='box'?' · box of '+n:''}`; scanFlash('✓ Barcode saved'); }
+  if(SC){ SC.last=''; SC.lastTs=0; if(mode==='sell'&&kind==='one'&&p.stock>0) scanGot(code); }
 }
 
 /* ---------- say your items ----------
@@ -2984,8 +3067,10 @@ document.addEventListener('click',e=>{
     case 'pk': {cartAdd(a.dataset.id,+a.dataset.d); const id=sheet&&sheet.dataset.item; if(id) b.innerHTML=pickerHTML(id); drawTiles(); cartBar(); break;}
     case 'more': if(a.dataset.w==='stock'){stockN+=PAGE;drawCards();} else {showN+=PAGE;drawTiles();} break;
     case 'cart': openCart(); break;
+    case 'ov-open': ovEdit=+a.dataset.i; refreshCart(); { const oi=$('#ov-in'); if(oi){ oi.focus(); oi.select(); } } break;
+    case 'ov-save': { const i=+a.dataset.i, c=cart[i], v=$('#ov-in').value.trim(); if(c){ if(v===''||+v===lineOrig(c)) delete c.ov; else if(toNum(v)>=0) c.ov=toNum(v); } ovEdit=-1; refreshCart(); break; }
     case 'inc': {const c=cart[+a.dataset.i]; if(c.k==='pack') cartAdd(c.packId,1); refreshCart(); break;}
-    case 'dec': {const c=cart[+a.dataset.i]; if(--c.qty<=0) cart.splice(+a.dataset.i,1); refreshCart(); break;}
+    case 'dec': {const c=cart[+a.dataset.i]; delete c.ov; if(--c.qty<=0) cart.splice(+a.dataset.i,1); refreshCart(); break;}
     case 'del': cart.splice(+a.dataset.i,1); refreshCart(); break;
     case 'clear': cart=[]; closeSheet(); render(); break;
     case 'pay': sell(a.dataset.pay); break;
@@ -3048,6 +3133,8 @@ document.addEventListener('click',e=>{
     case 'acct-login-open': openLogin(); break;
     case 'acct-register': doRegister(); break;
     case 'acct-login': doLogin(); break;
+    case 'login-more': openLoginMore(); break;
+    case 'acct-login-add': doLoginAdd(); break;
     case 'acct-done': closeSheet(); render(); toast('Your free month has started'); break;
     case 'acct-check': toast('Checking…'); refreshStatus().then(()=>{ if(!locked()){closeSheet(); render(); toast(acct.status==='paid'?'Thank you! Your shop is open.':'Your shop is open.');} else toast('Payment not recorded yet. Try again in a little while.'); }); break;
     case 'paywall': openPaywall(); break;
@@ -3087,7 +3174,7 @@ document.addEventListener('click',e=>{
     case 'margin-save': { const v=toNum($('#mg').value); if(v>0&&v<90) S.margin=v; else delete S.margin; closeSheet(); commit(); toast(S.margin?'Profit estimate set to '+S.margin+'%':'Profit estimate off'); break; }
     case 'qc-same': { const A=item(a.dataset.a), B=item(a.dataset.b); if(!A||!B) break; if(a.dataset.v==='yes'){ mergeItems(A,B); S.syn=S.syn||{}; S.syn[vPair(A.name,B.name)]='same'; commit(); toast(A.name+' and '+B.name+' are now one product.'); } else { S.syn=S.syn||{}; S.syn[vPair(A.name,B.name)]='diff'; commit(); } break; }
     case 'scan-open': openScan(a.dataset.m); break;
-    case 'sc-mode': { const m=a.dataset.m; if(SC) SC.mode=m; document.querySelectorAll('[data-act="sc-mode"]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m)); const h=$('#sc-help'); if(h) h.textContent=SC_HELP[m]; if(SC&&!SC.pending){ SC.last=''; } break; }
+    case 'sc-mode': { const m=a.dataset.m; if(SC) SC.mode=m; const dn=$('#sc-done'); if(dn) dn.textContent=m==='sell'?'Done · see this sale':'Done'; document.querySelectorAll('[data-act="sc-mode"]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m)); const h=$('#sc-help'); if(h) h.textContent=SC_HELP[m]; if(SC&&!SC.pending){ SC.last=''; } break; }
     case 'sc-type': { const v=normCode($('#sc-code').value), m=$('#sc-msg'); if(!v){ m.textContent='Write the number under the barcode.'; break; } if(!codeOk(v)){ m.innerHTML='That number does not add up, so a digit is probably wrong. Check each digit.'; break; } if(SC){ SC.last=''; SC.pending=null; scanGot(v); } break; }
     case 'sc-photo': scanPhoto(); break;
     case 'sc-torch': scanTorch(); break;
@@ -3097,7 +3184,9 @@ document.addEventListener('click',e=>{
     case 'code-del': { delete codesOf()[a.dataset.code]; commit(); if(a.dataset.item) openItem(a.dataset.item); break; }
     case 'sc-save': scanSave(a.dataset.code); break;
     case 'sc-skip': if(SC){ SC.pending=null; } $('#sc-res').innerHTML=''; $('#sc-msg').textContent='Skipped. Scan the next one.'; break;
-    case 'sc-recv': { const e=codesOf()[a.dataset.code], p=e&&pack(e.p); if(!p) break; const bx=Math.max(1,Math.floor(toNum($('#sc-boxes').value)||1)); scanReceive(p,bx*e.n); break; }
+    case 'sc-recv': { const e=codesOf()[a.dataset.code], p=e&&pack(e.p); if(!p||!SC) break; const bx=Math.floor(toNum($('#sc-boxes').value)||0); if(bx<1){ $('#sc-btot').textContent='Write how many boxes came.'; break; } SC.pending=null; $('#sc-res').innerHTML=''; SC.last=''; scanAdd(p,bx*e.n); break; }
+    case 'sc-minus': { const p=pack(a.dataset.p), d=SC&&SC.rcv&&SC.rcv[a.dataset.p]; if(!p||!d||p.stock<1) break; takeBack(p,1); d.qty-=1; if(d.qty<=0){ S.deliveries=S.deliveries.filter(x=>x!==d); delete SC.rcv[a.dataset.p]; } commit(); scanLog(); const m=$('#sc-msg'); if(m) m.textContent='Took one off.'; break; }
+    case 'sc-done': { const m=SC&&SC.mode; scanStop(); closeSheet(); if(m==='sell'&&cart.length) openCart(); break; }
     case 'qc-save': qcSave(a); break;
     case 'qc-skip': S.qskip=Object.assign(S.qskip||{},{[a.dataset.key]:Date.now()}); commit(); break;
     case 'close': closeSheet(); break;
